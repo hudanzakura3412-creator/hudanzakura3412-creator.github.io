@@ -833,7 +833,7 @@ function frame(now) {
     const sc = 0.86 + 0.14 * p.focus + 0.03 * p.hover; p.group.scale.setScalar(sc);
     eT.set(S.pmy * 0.1 * p.focus, S.pmx * 0.16 * p.focus + (1 - p.focus) * p.side * 0.22, 0); qT.setFromEuler(eT);
     p.group.quaternion.copy(p.baseQ).multiply(qT);
-    if (on && !p.video && now - S.focusSince > 700) startPreview(p);
+    if (on && !p.video && now - S.focusSince > (TOUCH ? 300 : 700)) startPreview(p);   // スマホは着いて0.3秒後に再生
     if (!on && p.video) { stopPreview(p); }
   }
 

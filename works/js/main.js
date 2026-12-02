@@ -847,7 +847,7 @@ function frame(now) {
     let alpha = clamp(1.75 - ad, 0, 1); alpha *= (1 - THREE.MathUtils.smoothstep(d, 0.12, 0.4)) * THREE.MathUtils.smoothstep(S.s, 0.2, 0.8);
     u.uAlpha.value = alpha; u.uFocus.value = Math.max(p.focus, p.hover * 0.6); u.uHover.value = p.hover; u.uTime.value = t; u.uVel.value = S.vel;
     if (!p.vtex) { u.uTex.value = p.w._tex; u.uTexAspect.value = p.w._texAspect; u.uTex2.value = p.w._tex; u.uTexAspect2.value = p.w._texAspect; u.uMix.value = 0; }
-    else if (TOUCH) u.uMix.value = damp(u.uMix.value, (on && now - p.onSince > 200) ? 1 : 0, 9, dt);
+    else if (TOUCH) u.uMix.value = damp(u.uMix.value, on ? 1 : 0, 9, dt);
     p.group.visible = alpha > 0.01;
     p.glow.material.opacity = alpha * (0.12 + 0.5 * p.focus);
     for (const gm of p.ghosts) { gm.material.uniforms.uAlpha.value = alpha * (0.3 + 0.7 * p.focus); gm.material.uniforms.uTime.value = t; gm.position.z = -0.7 * gm.userData.n * (1 + Math.min(av, 2) * 1.6); }
@@ -858,12 +858,9 @@ function frame(now) {
     // スマホ: 作品の前に着いてから0.2秒後に本編を再生（その間はサムネが見える）。PC: 着いて0.7秒後に無音ループ
     p.onSince = on ? (p.onSince || now) : 0;
     if (TOUCH) {
-      // スマホ: 動画の切り替え（前を止める→次を再生）は、指を離した瞬間に同時に行う。
-      // 着く頃（サムネが大きくなる動きの最中）には何もしない。映像は着いて0.2秒後にサムネの上へ重ねるだけ
-      if (!tStart && p.k === S.anchor && ad < 1.2 && !p.video) {
-        for (const q of panels) if (q !== p && q.video) stopPreview(q);
-        startPreview(p, true);
-      }
+      // スマホ: 指を離した瞬間は「止めるだけ」。次の作品へ完全に移り終わってから（動きが止まってから）すぐ再生する
+      if (!tStart && p.video && p.k !== S.anchor) stopPreview(p);
+      if (!tStart && !p.video && p.k === S.anchor && ad < 0.04 && p.focus > 0.85) startPreview(p, true);
     } else {
       if (on && !p.video && now - S.focusSince > 700) startPreview(p);
       if (!on && p.video) { stopPreview(p); }

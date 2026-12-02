@@ -36,6 +36,23 @@ window.MIRA_WORKS = [
   "_file": "30FPS.mp4"
  },
  {
+  "title": "世界に彩りを",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w53.mp4"
+  },
+  "preview": "assets/video/w53_loop.mp4",
+  "thumb": "assets/video/w53.jpg?t=3.6",
+  "startAt": 0.0,
+  "duration": 132,
+  "_file": "世界に彩りを_Precise_Proteus.mp4"
+ },
+ {
   "title": "Clear Blue",
   "sub": "",
   "category": "mv",
@@ -51,6 +68,23 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 143,
   "_file": "Clear Blue Line-precise-upscale-model-proteus-resolution-1080p-frame-rate-29-97-fps-hdr-sdr-output-format-h-264.mp4"
+ },
+ {
+  "title": "明日を鳴らせ",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w54.mp4"
+  },
+  "preview": "assets/video/w54_loop.mp4",
+  "thumb": "assets/video/w54.jpg?t=2.5",
+  "startAt": 0.0,
+  "duration": 98,
+  "_file": "明日を鳴らせ.mp4"
  },
  {
   "title": "走れ！",

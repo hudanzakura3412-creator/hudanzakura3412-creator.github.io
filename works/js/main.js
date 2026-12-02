@@ -882,19 +882,37 @@ function frame(now) {
    そのあと斜めの波で、粒になって透けながらゆっくり消えていく（消えた所から最初の画面が見えてくる）。
    専用の小さな WebGL を重ねて描く。クリック・スクロール・キーで飛ばせる。 */
 const introOK = () => GL_OK && !REDUCED && innerWidth >= 900 && matchMedia('(hover:hover) and (pointer:fine)').matches;
+// 動きの考え方（アニメーションの原則）:
+//  ・現れるとき … 奥から弧を描いて起き上がり、少し行き過ぎてから戻る（オーバーシュート）。縦に伸びてから落ち着く（伸び縮み）
+//  ・消える前 … いったん沈んで縮む（予備動作）→ ふわっと浮いて伸びながら粒になる
+//  ・全体 … 波は端から順に（タイミングのずれ）、動き出しと止まり際はゆっくり（緩急）
+const INTRO_TD = '(2.9 + aWave * 2.3 + aRnd * .4)';
 const INTRO_VS = `
 attribute vec2 aPos; attribute float aCell, aWave, aRnd;
-uniform float uTime; varying vec2 vUv; varying float vCell, vP, vD, vRnd;
+uniform float uTime; varying vec2 vUv; varying float vCell, vP, vD, vRnd, vAn;
+float backOut(float x){ float c1 = 2.2, c3 = c1 + 1.; float y = x - 1.; return 1. + c3 * y * y * y + c1 * y * y; }
 void main(){
-  float p = smoothstep(0., 1., (uTime - (aWave * 1.7 + aRnd * .4)) / 1.05);
-  float d = clamp((uTime - (2.6 + aWave * 2.3 + aRnd * .4)) / 1.9, 0., 1.);
-  vec3 q = position; float a = (1. - p) * 1.35;                 // 奥から起き上がる
+  float x = clamp((uTime - (aWave * 1.7 + aRnd * .4)) / 1.15, 0., 1.);
+  float eb = backOut(x);                                        // 行き過ぎて戻る
+  float td = ${INTRO_TD};
+  float an = clamp((uTime - (td - .45)) / .45, 0., 1.);         // 予備動作
+  float d = clamp((uTime - td) / 1.9, 0., 1.);
+  float dip = sin(an * 3.14159) * (1. - step(1., an)) ;
+  float pop = sin(min(d * 3.5, 1.) * 3.14159);
+  vec3 q = position;
+  float sc = (.55 + .45 * eb) * (1. - .12 * dip) * (1. + .1 * pop);
+  q.x *= sc * (1. - .1 * sin(x * 3.14159) * (1. - x));          // 伸び縮み（縦に伸びるぶん横は細く）
+  q.y *= sc * (1. + .3 * sin(x * 3.14159) * (1. - x));
+  float a = (1. - eb) * 1.35;                                   // 奥から起き上がる（行き過ぎて戻る）
   q = vec3(q.x, q.y * cos(a), q.y * sin(a));
-  q.xy += aPos; q.z += -(1. - p) * 3.2 + d * .9 + sin(uTime * .8 + aRnd * 6.) * .03;
-  vUv = uv; vCell = aCell; vP = p; vD = d; vRnd = aRnd;
+  float rise = 1. - x; 
+  q.xy += aPos + vec2(-.5, -.35) * rise * rise;                 // 弧を描いて所定の位置へ
+  float dOut = 1. - (1. - d) * (1. - d);
+  q.z += -(rise * rise) * 3.4 - dip * .16 + dOut * 1.0 + sin(uTime * .8 + aRnd * 6.) * .03;
+  vUv = uv; vCell = aCell; vP = smoothstep(0., .45, x); vD = d; vRnd = aRnd; vAn = dip;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`;
 const INTRO_FS = `
-uniform sampler2D uAtlas; uniform vec3 uA, uB; varying vec2 vUv; varying float vCell, vP, vD, vRnd;
+uniform sampler2D uAtlas; uniform vec3 uA, uB; varying vec2 vUv; varying float vCell, vP, vD, vRnd, vAn;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   if (vP < .002) discard;
@@ -907,7 +925,7 @@ void main(){
   if (n < th) discard;
   float edge = 1. - smoothstep(0., .14, n - th);
   vec3 acc = mix(uA, uB, vUv.x);
-  c = c * .9 + acc * edge * vD * .9;
+  c = c * (.9 + .35 * vAn) + acc * edge * vD * .9 + acc * vAn * .12;   // 消える直前にふっと明るく（視線を波へ導く）
   float b = smoothstep(0., .06, min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y)));
   c = mix(acc * .8, c, .55 + .45 * b);
   gl_FragColor = vec4(c, vP * (.9 - vD * .45));
@@ -917,16 +935,21 @@ attribute vec2 aPos, aUv; attribute float aCell, aWave, aRnd, aR2;
 uniform float uTime, uPx; uniform sampler2D uAtlas; uniform vec3 uA, uB;
 varying vec3 vC; varying float vA;
 void main(){
-  float t0 = 2.6 + aWave * 2.3 + aRnd * .4 + aR2 * 1.1, age = uTime - t0, life = 1.5 + aR2 * 1.3;
+  float td = ${INTRO_TD};
+  float t0 = td + aR2 * 1.1, age = uTime - t0, life = 1.7 + aR2 * 1.4;
   float col = mod(aCell, 8.), row = floor(aCell / 8.);
   vec3 c = texture2D(uAtlas, vec2((col + aUv.x) / 8., 1. - (row + 1. - aUv.y) / 14.)).rgb;
   vC = mix(c * 1.25 + .06, mix(uA, uB, aR2), .35);
   float k = clamp(age / life, 0., 1.); vA = age < 0. ? 0. : pow(1. - k, 1.6) * .9;
-  vec3 q = vec3(aPos + (aUv - .5) * vec2(1., .5625), .9 * clamp((uTime - (2.6 + aWave * 2.3 + aRnd * .4)) / 1.9, 0., 1.));
-  float a = max(age, 0.);
-  q += vec3(.35 * a + sin(a * 2.2 + aR2 * 9.) * .25, .55 * a, (1.1 + aR2) * a);
+  float d = clamp((uTime - td) / 1.9, 0., 1.);
+  vec3 q = vec3(aPos + (aUv - .5) * vec2(1., .5625), 1.0 * (1. - (1. - d) * (1. - d)));
+  float a = max(age, 0.), e = 1. - exp(-a * 1.9);               // 勢いよく飛び出して、ゆっくり漂う（緩急と余韻）
+  float sw = aR2 * 6.2832;
+  q += vec3((.5 + .5 * cos(sw)) * e * .9 + sin(a * 1.6 + sw) * .22 * e,
+            (.7 + .4 * sin(sw)) * e + .1 * a,
+            (1.5 + 1.5 * aR2) * e + .12 * a);
   vec4 mv = modelViewMatrix * vec4(q, 1.);
-  gl_PointSize = (1.4 + aR2 * 2.4) * uPx * (16. / -mv.z) * (age < 0. ? 0. : 1.);
+  gl_PointSize = (1.4 + aR2 * 2.4) * (1.25 - .55 * k) * uPx * (16. / -mv.z) * (age < 0. ? 0. : 1.);
   gl_Position = projectionMatrix * mv; }`;
 const IPTS_FS = `varying vec3 vC; varying float vA;
 void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d); if (r > .25) discard; gl_FragColor = vec4(vC, vA * smoothstep(.25, .0, r)); }`;
@@ -982,7 +1005,7 @@ async function runIntro() {
   pts.frustumCulled = false; board.add(pts);
 
   return new Promise(done => {
-    const END = 8.2, REVEAL = 5.2;
+    const END = 8.8, REVEAL = 5.6;
     let t0 = performance.now(), raf = 0, finished = false, revealed = false;
     function finish() {
       if (finished) return; finished = true; cancelAnimationFrame(raf);
@@ -998,9 +1021,10 @@ async function runIntro() {
       raf = requestAnimationFrame(step);
       const t = (now - t0) / 1000; uni.uTime.value = t;
       // カメラはゆっくり寄りながら横へ流れる
-      const k = Math.min(1, t / END);
-      cam.position.set(-1.2 + k * 2.4, -.4 + k * .6, 15.5 - k * 3.2); cam.lookAt(k * .8, 0, 0);
-      board.rotation.z = .5 + t * .012;
+      // カメラは、ゆっくり動き出して、ゆっくり止まる。最初だけ少し引いてから寄る（予備動作）
+      const kl = Math.min(1, t / END), k = kl * kl * (3 - 2 * kl), back = Math.sin(Math.min(1, t / 1.4) * Math.PI) * .5;
+      cam.position.set(-1.2 + k * 2.4, -.4 + k * .6, 15.5 + back - k * 3.4); cam.lookAt(k * .8, 0, 0);
+      board.rotation.z = .5 + k * .1;
       r2.render(sc, cam);
       if (!revealed && t > REVEAL) { revealed = true; wrap.classList.add('is-reveal'); enterReady(); }
       if (t > END) finish();

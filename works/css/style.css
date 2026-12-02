@@ -371,3 +371,10 @@ body.intro #cursor{display:none}
   .ix-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
   .ix-n{font-size:12px}.ix-t{font-size:10px}.ix-s{display:none}
 }
+
+/* ===== v07: スマホの全画面は CLOSE を左上に ===== */
+@media (max-aspect-ratio:21/20),(max-width:760px){
+  .th-top{flex-wrap:wrap;row-gap:10px}
+  .th-close{order:-1;flex:0 0 auto;margin-right:100%;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:99px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+}

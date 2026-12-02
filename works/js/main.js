@@ -417,10 +417,16 @@ function startPreview(p, main = false) {
   const st = p.isMain ? (p.w.startAt || 0) : 0;
   if (p.isMain) v.addEventListener('ended', () => { v.currentTime = st; v.play().catch(() => {}); });
   v.addEventListener('loadedmetadata', () => { v.currentTime = st; });
-  v.play().then(() => {
-    if (p.video !== v) return;
+  // 最初の1コマが実際に描けるようになってから差し替える（先に差し替えると、デコード前の黒い板が一瞬見える）
+  const swap = () => {
+    if (p.video !== v || p.vtex) return;
     p.vtex = new THREE.VideoTexture(v); p.vtex.colorSpace = THREE.SRGBColorSpace;
     p.mesh.material.uniforms.uTex.value = p.vtex; p.mesh.material.uniforms.uTexAspect.value = (v.videoWidth / v.videoHeight) || p.w._texAspect;
+  };
+  v.play().then(() => {
+    if (p.video !== v) return;
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => v.requestVideoFrameCallback(swap));
+    else { const tu = () => { if (v.currentTime > (p.isMain ? st : 0) + 0.05 && v.readyState >= 2) { v.removeEventListener('timeupdate', tu); swap(); } }; v.addEventListener('timeupdate', tu); }
   }).catch(() => {});
   p.video = v;
 }
@@ -856,142 +862,132 @@ function frame(now) {
 }
 
 /* ------------------------------------------------------------------ intro（PCのみ）
-   ENTER のあと、作品のサムネとループ映像が画面いっぱいに現れ、中央の近くから順に粒子になり、渦を巻いて中央へ吸い込まれる。
-   粒子は半分の解像度のバッファに足し込んで描く（数万粒でも軽い）。クリック・スクロール・キーで飛ばせる。 */
+   ENTER のあと、小さなサムネが斜めに傾いた面にびっしり並び、奥から立体的に起き上がって現れる。
+   そのあと斜めの波で、粒になって透けながらゆっくり消えていく（消えた所から最初の画面が見えてくる）。
+   専用の小さな WebGL を重ねて描く。クリック・スクロール・キーで飛ばせる。 */
 const introOK = () => GL_OK && !REDUCED && innerWidth >= 900 && matchMedia('(hover:hover) and (pointer:fine)').matches;
-function runIntro() {
+const INTRO_VS = `
+attribute vec2 aPos; attribute float aCell, aWave, aRnd;
+uniform float uTime; varying vec2 vUv; varying float vCell, vP, vD, vRnd;
+void main(){
+  float p = smoothstep(0., 1., (uTime - (aWave * 1.7 + aRnd * .4)) / 1.05);
+  float d = clamp((uTime - (2.6 + aWave * 2.3 + aRnd * .4)) / 1.9, 0., 1.);
+  vec3 q = position; float a = (1. - p) * 1.35;                 // 奥から起き上がる
+  q = vec3(q.x, q.y * cos(a), q.y * sin(a));
+  q.xy += aPos; q.z += -(1. - p) * 3.2 + d * .9 + sin(uTime * .8 + aRnd * 6.) * .03;
+  vUv = uv; vCell = aCell; vP = p; vD = d; vRnd = aRnd;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.); }`;
+const INTRO_FS = `
+uniform sampler2D uAtlas; uniform vec3 uA, uB; varying vec2 vUv; varying float vCell, vP, vD, vRnd;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){
+  if (vP < .002) discard;
+  float col = mod(vCell, 8.), row = floor(vCell / 8.);
+  vec2 auv = vec2((col + vUv.x) / 8., 1. - (row + 1. - vUv.y) / 14.);
+  vec3 c = texture2D(uAtlas, auv).rgb;
+  vec2 g = floor(vUv * vec2(34., 19.));                         // 粒の大きさ
+  float n = h(g + vRnd * 17.) * .75 + h(floor(vUv * vec2(6., 3.)) + vRnd) * .25;
+  float th = vD * 1.12 - .04;
+  if (n < th) discard;
+  float edge = 1. - smoothstep(0., .14, n - th);
+  vec3 acc = mix(uA, uB, vUv.x);
+  c = c * .9 + acc * edge * vD * .9;
+  float b = smoothstep(0., .06, min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y)));
+  c = mix(acc * .8, c, .55 + .45 * b);
+  gl_FragColor = vec4(c, vP * (.9 - vD * .45));
+}`;
+const IPTS_VS = `
+attribute vec2 aPos, aUv; attribute float aCell, aWave, aRnd, aR2;
+uniform float uTime, uPx; uniform sampler2D uAtlas; uniform vec3 uA, uB;
+varying vec3 vC; varying float vA;
+void main(){
+  float t0 = 2.6 + aWave * 2.3 + aRnd * .4 + aR2 * 1.1, age = uTime - t0, life = 1.5 + aR2 * 1.3;
+  float col = mod(aCell, 8.), row = floor(aCell / 8.);
+  vec3 c = texture2D(uAtlas, vec2((col + aUv.x) / 8., 1. - (row + 1. - aUv.y) / 14.)).rgb;
+  vC = mix(c * 1.25 + .06, mix(uA, uB, aR2), .35);
+  float k = clamp(age / life, 0., 1.); vA = age < 0. ? 0. : pow(1. - k, 1.6) * .9;
+  vec3 q = vec3(aPos + (aUv - .5) * vec2(1., .5625), .9 * clamp((uTime - (2.6 + aWave * 2.3 + aRnd * .4)) / 1.9, 0., 1.));
+  float a = max(age, 0.);
+  q += vec3(.35 * a + sin(a * 2.2 + aR2 * 9.) * .25, .55 * a, (1.1 + aR2) * a);
+  vec4 mv = modelViewMatrix * vec4(q, 1.);
+  gl_PointSize = (1.4 + aR2 * 2.4) * uPx * (16. / -mv.z) * (age < 0. ? 0. : 1.);
+  gl_Position = projectionMatrix * mv; }`;
+const IPTS_FS = `varying vec3 vC; varying float vA;
+void main(){ vec2 d = gl_PointCoord - .5; float r = dot(d, d); if (r > .25) discard; gl_FragColor = vec4(vC, vA * smoothstep(.25, .0, r)); }`;
+
+async function runIntro() {
+  const W = innerWidth, H = innerHeight;
+  const wrap = document.createElement('div'); wrap.id = 'intro';
+  const cv = document.createElement('canvas'); wrap.appendChild(cv); document.body.appendChild(wrap);
+  let r2;
+  try { r2 = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); } catch (e) { wrap.remove(); return; }
+  r2.setPixelRatio(Math.min(devicePixelRatio, 1.75)); r2.setSize(W, H, false); r2.setClearColor(0x000000, 0);
+
+  // サムネを1枚の画像（8×14マス）にまとめる。縦型は中央を16:9に切り抜く
+  const CW = 256, CH = 144, atlas = document.createElement('canvas'); atlas.width = CW * 8; atlas.height = CH * 14;
+  const ag = atlas.getContext('2d'); ag.fillStyle = '#0a1230'; ag.fillRect(0, 0, atlas.width, atlas.height);
+  const srcs = ALL.filter(w => w.thumb).slice(0, 112);
+  await Promise.race([Promise.all(srcs.map((w, i) => new Promise(res => {
+    const im = new Image(); im.onload = () => {
+      const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+      ag.save(); ag.beginPath(); ag.rect((i % 8) * CW, Math.floor(i / 8) * CH, CW, CH); ag.clip();
+      ag.drawImage(im, (i % 8) * CW + (CW - dw) / 2, Math.floor(i / 8) * CH + (CH - dh) / 2, dw, dh); ag.restore(); res();
+    }; im.onerror = res; im.src = w.thumb;
+  }))), new Promise(r => setTimeout(r, 1800))]);
+  const atex = new THREE.CanvasTexture(atlas); atex.colorSpace = THREE.SRGBColorSpace; atex.anisotropy = 4;
+  const NC = Math.max(1, srcs.length);
+
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W / H, .1, 200);
+  const board = new THREE.Group(); sc.add(board);
+  board.rotation.set(-.78, .18, .5);
+  const COLS = 34, ROWS = 28, PX = 1.12, PY = .6825, n = COLS * ROWS;
+  const pos = new Float32Array(n * 2), cell = new Float32Array(n), wave = new Float32Array(n), rnd = new Float32Array(n);
+  for (let r = 0, i = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, i++) {
+    pos[i * 2] = (c - (COLS - 1) / 2) * PX + (r % 2) * PX * .5; pos[i * 2 + 1] = (r - (ROWS - 1) / 2) * PY;
+    cell[i] = Math.floor(Math.random() * NC); wave[i] = (c / (COLS - 1)) * .55 + (1 - r / (ROWS - 1)) * .45; rnd[i] = Math.random();
+  }
+  const uni = { uTime: { value: 0 }, uAtlas: { value: atex }, uA: { value: new THREE.Color('#7fe7ff') }, uB: { value: new THREE.Color('#ff4fa3') }, uPx: { value: r2.getPixelRatio() * H / 900 } };
+  const geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, .5625)); geo.instanceCount = n;
+  geo.setAttribute('aPos', new THREE.InstancedBufferAttribute(pos, 2)); geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 1));
+  geo.setAttribute('aWave', new THREE.InstancedBufferAttribute(wave, 1)); geo.setAttribute('aRnd', new THREE.InstancedBufferAttribute(rnd, 1));
+  const tiles = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: INTRO_VS, fragmentShader: INTRO_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+  tiles.frustumCulled = false; board.add(tiles);
+  // 粒（1枚あたり30粒）
+  const K = 30, m = n * K, pp = new Float32Array(m * 2), pu = new Float32Array(m * 2), pc = new Float32Array(m), pw = new Float32Array(m), pr = new Float32Array(m), p2 = new Float32Array(m);
+  for (let i = 0; i < n; i++) for (let k = 0; k < K; k++) {
+    const j = i * K + k; pp[j * 2] = pos[i * 2]; pp[j * 2 + 1] = pos[i * 2 + 1]; pu[j * 2] = Math.random(); pu[j * 2 + 1] = Math.random();
+    pc[j] = cell[i]; pw[j] = wave[i]; pr[j] = rnd[i]; p2[j] = Math.random();
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(m * 3), 3));
+  pg.setAttribute('aPos', new THREE.BufferAttribute(pp, 2)); pg.setAttribute('aUv', new THREE.BufferAttribute(pu, 2)); pg.setAttribute('aCell', new THREE.BufferAttribute(pc, 1));
+  pg.setAttribute('aWave', new THREE.BufferAttribute(pw, 1)); pg.setAttribute('aRnd', new THREE.BufferAttribute(pr, 1)); pg.setAttribute('aR2', new THREE.BufferAttribute(p2, 1));
+  const pts = new THREE.Points(pg, new THREE.ShaderMaterial({ uniforms: uni, vertexShader: IPTS_VS, fragmentShader: IPTS_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; board.add(pts);
+
   return new Promise(done => {
-    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio, 1.5);
-    const wrap = document.createElement('div'); wrap.id = 'intro';
-    const cT = document.createElement('canvas'), cP = document.createElement('canvas');
-    cT.width = W * dpr; cT.height = H * dpr; const PW = cP.width = Math.ceil(W / 2), PH = cP.height = Math.ceil(H / 2);
-    wrap.append(cT, cP); document.body.appendChild(wrap);
-    const gT = cT.getContext('2d'); gT.scale(dpr, dpr);
-    const gP = cP.getContext('2d'), buf = new Uint8ClampedArray(PW * PH * 4), img = gP.createImageData(PW, PH), ob = img.data;
-
-    // 並べる作品（ばらばらに混ぜる）と、配置（少しずらした格子）
-    const pool = ALL.filter(w => w.thumb || w.preview).sort(() => Math.random() - .5), tiles = [];
-    let pick = 0;
-    // 奥の層（小さく暗い）と手前の層（大きい）の2層
-    [{ cols: W > 1500 ? 13 : 11, rows: 8, s0: .5, s1: .35, a: .5, skip: .2 }, { cols: W > 1500 ? 9 : 8, rows: 6, s0: .8, s1: .5, a: .95, skip: .1 }].forEach((L, li) => {
-      const cw = W / L.cols, ch = H / L.rows;
-      for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
-        if (Math.random() < L.skip) continue;
-        const w = pool[pick++ % pool.length]; if (!w) continue;
-        const port = isPortrait(w), sc = L.s0 + Math.random() * L.s1;
-        let tw = cw * sc * (port ? .56 : 1.05), th = port ? tw * 16 / 9 : tw * 9 / 16;
-        if (th > ch * 1.25) { th = ch * 1.25; tw = port ? th * 9 / 16 : th * 16 / 9; }
-        const x = c * cw + (cw - tw) / 2 + (Math.random() - .5) * cw * .5, y = r * ch + (ch - th) / 2 + (Math.random() - .5) * ch * .5;
-        const dc = Math.hypot(x + tw / 2 - W / 2, y + th / 2 - H / 2) / Math.hypot(W / 2, H / 2);
-        tiles.push({ w, x, y, tw, th, layer: li, alpha: L.a, t0: .05 + Math.random() * 1.35 + li * .15, td: 1.65 + dc * 1.5 + Math.random() * .2, dx: x, dy: y, dw: tw, dh: th,
-          col: accentOf(w), img: null, vid: null, spawned: 0, pix: null, pc: 0, pr: 0 });
-      }
-    });
-    // 画像と、手前の数枚はループ映像も
-    tiles.forEach((t, i) => {
-      const im = new Image(); im.src = t.w.thumb || ''; t.img = im;
-      if (t.layer === 1 && i % 3 === 0 && t.w.preview) { const v = document.createElement('video'); v.src = t.w.preview; v.muted = true; v.loop = true; v.playsInline = true; v.play().catch(() => {}); t.vid = v; }
-    });
-
-    // 粒子
-    const MAX = 110000, px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX),
-      age = new Float32Array(MAX), life = new Float32Array(MAX), pr = new Uint8Array(MAX), pg = new Uint8Array(MAX), pb = new Uint8Array(MAX);
-    let np = 0;
-    const STEP = 3, SWEEP = .55, CX = PW / 2, CY = PH * .49;
-    let absorbed = 0;
-    const off = document.createElement('canvas'), og = off.getContext('2d', { willReadFrequently: true });
-    function sample(t) {
-      t.pc = Math.max(1, Math.round(t.tw / 2 / STEP)); t.pr = Math.max(1, Math.round(t.th / 2 / STEP));
-      off.width = t.pc; off.height = t.pr;
-      try { og.drawImage(t.vid && t.vid.readyState >= 2 ? t.vid : t.img, 0, 0, t.pc, t.pr); t.pix = og.getImageData(0, 0, t.pc, t.pr).data; } catch (e) { t.pix = null; }
-    }
-    function spawnCols(t, upto) {
-      for (; t.spawned < upto; t.spawned++) {
-        const c = t.spawned;
-        for (let r = 0; r < t.pr; r++) {
-          if (np >= MAX) return;
-          const o = (r * t.pc + c) * 4, P = t.pix;
-          let R = P ? P[o] : 120, G = P ? P[o + 1] : 160, B = P ? P[o + 2] : 255;
-          const lum = (R + G + B) / 3; if (lum < 18 && Math.random() < .7) continue;
-          const i = np++;
-          px[i] = (t.dx + (c + Math.random()) * t.dw / t.pc) / 2; py[i] = (t.dy + (r + Math.random()) * t.dh / t.pr) / 2;
-          const ex = px[i] - CX, ey = py[i] - CY, er = Math.hypot(ex, ey) + 1, kick = 25 + Math.random() * 40;
-          vx[i] = -ey / er * kick * 1.4 + (Math.random() - .5) * 30; vy[i] = ex / er * kick * 1.4 + (Math.random() - .5) * 30;
-          age[i] = 0; life[i] = 3.2 + Math.random() * 1.6;
-          pr[i] = Math.min(255, R * 1.15 + 10); pg[i] = Math.min(255, G * 1.15 + 10); pb[i] = Math.min(255, B * 1.2 + 16);
-        }
-      }
-    }
-
-    let t0 = performance.now(), last = t0, raf = 0, ending = false, revealed = false, finished = false;
-    const END = 5.9, REVEAL = 4.4;
+    const END = 8.2, REVEAL = 5.2;
+    let t0 = performance.now(), raf = 0, finished = false, revealed = false;
     function finish() {
       if (finished) return; finished = true; cancelAnimationFrame(raf);
-      wrap.classList.add('is-out'); tiles.forEach(t => { if (t.vid) { t.vid.pause(); t.vid.removeAttribute('src'); t.vid.load(); } });
       removeEventListener('wheel', skip); removeEventListener('keydown', skip); wrap.removeEventListener('click', skip);
-      setTimeout(() => wrap.remove(), 900); done();
+      wrap.classList.add('is-out');
+      setTimeout(() => { wrap.remove(); geo.dispose(); pg.dispose(); atex.dispose(); tiles.material.dispose(); pts.material.dispose(); r2.dispose(); }, 900);
+      done();
     }
-    function skip() { if (ending) return; ending = true; const now = performance.now(); if ((now - t0) / 1000 < REVEAL) t0 = now - REVEAL * 1000; }
+    let skipped = false;
+    function skip() { if (skipped) return; skipped = true; const t = (performance.now() - t0) / 1000; if (t < REVEAL) t0 = performance.now() - REVEAL * 1000; }
     addEventListener('wheel', skip, { passive: true }); addEventListener('keydown', skip); wrap.addEventListener('click', skip);
-
     function step(now) {
       raf = requestAnimationFrame(step);
-      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-      // タイル
-      gT.clearRect(0, 0, W, H);
-      for (const tl of tiles) {
-        const a = clamp((t - tl.t0) / .5, 0, 1); if (a <= 0) continue;
-        const e = 1 - Math.pow(1 - a, 3);
-        const s = .86 + .14 * e, w = tl.tw * s, h = tl.th * s;
-        const th = .045 * t * t * (tl.layer ? 1 : .7), pull = 1 - .07 * clamp((t - .8) / 2.6, 0, 1);
-        const ox = tl.x + tl.tw / 2 - W / 2, oy = tl.y + tl.th / 2 - H / 2;
-        const mx = W / 2 + (ox * Math.cos(th) - oy * Math.sin(th)) * pull, my = H / 2 + (ox * Math.sin(th) + oy * Math.cos(th)) * pull;
-        const x = mx - w / 2, y = my - h / 2; tl.dx = x; tl.dy = y; tl.dw = w; tl.dh = h;
-        if (t >= tl.td && !tl.pix) sample(tl);
-        let cut = 0;
-        if (t >= tl.td) { const k = clamp((t - tl.td) / SWEEP, 0, 1); cut = k; spawnCols(tl, Math.ceil(k * tl.pc)); }
-        if (cut >= 1) continue;
-        const src = tl.vid && tl.vid.readyState >= 2 ? tl.vid : tl.img;
-        gT.save(); gT.globalAlpha = e * tl.alpha;
-        gT.beginPath(); gT.rect(x + w * cut, y - 2, w * (1 - cut) + 2, h + 4); gT.clip();
-        try { if (tl.img.complete) gT.drawImage(tl.img, x, y, w, h); if (src !== tl.img) gT.drawImage(src, x, y, w, h); } catch (er) {}
-        gT.strokeStyle = tl.col; gT.globalAlpha = e * .55 * tl.alpha; gT.lineWidth = 1; gT.strokeRect(x + .5, y + .5, w - 1, h - 1);
-        if (cut > 0) { gT.globalAlpha = .55; gT.fillStyle = tl.col; gT.fillRect(x + w * cut - 1, y, 2, h); }
-        gT.restore();
-      }
-      // 中央の渦の光（吸い込んだ粒の量で強くなる。白くは光らせない）
-      const gl = Math.min(1, absorbed / 9000) * (t < REVEAL ? 1 : Math.max(0, 1 - (t - REVEAL) / 1.2));
-      if (gl > .01) {
-        const R = Math.min(W, H) * (.12 + .2 * gl), gr = gT.createRadialGradient(W / 2, H * .49, 0, W / 2, H * .49, R);
-        gr.addColorStop(0, `rgba(127,231,255,${.32 * gl})`); gr.addColorStop(.35, `rgba(61,123,255,${.22 * gl})`); gr.addColorStop(.7, `rgba(255,79,163,${.1 * gl})`); gr.addColorStop(1, 'rgba(4,6,15,0)');
-        gT.globalAlpha = 1; gT.fillStyle = gr; gT.fillRect(0, 0, W, H);
-      }
-      // 粒子（残像を少し残して描く）
-      for (let i = 0; i < buf.length; i += 4) { buf[i] = buf[i] * .8; buf[i + 1] = buf[i + 1] * .8; buf[i + 2] = buf[i + 2] * .8; }
-      let alive = 0; const outF = t < REVEAL ? 1 : Math.max(0, 1 - (t - REVEAL) / 1.3);
-      for (let i = 0; i < np; i++) {
-        if (age[i] >= life[i]) continue; alive++;
-        age[i] += dt;
-        const dx = px[i] - CX, dy = py[i] - CY, r = Math.hypot(dx, dy) + .001;
-        if (r < 4) { age[i] = life[i]; absorbed++; continue; }
-        const om = .8 + 64 / (r + 22), inw = (26 + r * .62) * (1 + Math.max(0, t - 3.3) * 1.6);
-        const tx = -dy * om - dx / r * inw, ty = dx * om - dy / r * inw, f = Math.min(1, 2.4 * dt);
-        vx[i] += (tx - vx[i]) * f; vy[i] += (ty - vy[i]) * f;
-        px[i] += vx[i] * dt; py[i] += vy[i] * dt;
-        const X = px[i] | 0, Y = py[i] | 0; if (X < 0 || Y < 0 || X >= PW || Y >= PH) continue;
-        const k = 1 - age[i] / life[i], a = k * 1.3 * Math.min(1, r / 30) * outF, o = (Y * PW + X) * 4;
-        buf[o] += pr[i] * a; buf[o + 1] += pg[i] * a; buf[o + 2] += pb[i] * a;
-        if (X + 1 < PW) { buf[o + 4] += pr[i] * a * .45; buf[o + 5] += pg[i] * a * .45; buf[o + 6] += pb[i] * a * .45; }
-      }
-      // 明るさをそのまま不透明度にして重ねる（暗いところは透けて、後ろの3Dが見える）
-      for (let i = 0; i < buf.length; i += 4) {
-        const r = buf[i], g = buf[i + 1], b = buf[i + 2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);
-        if (m < 3) { ob[i + 3] = 0; continue; }
-        const q = 255 / m; ob[i] = r * q; ob[i + 1] = g * q; ob[i + 2] = b * q; ob[i + 3] = m;
-      }
-      gP.putImageData(img, 0, 0);
+      const t = (now - t0) / 1000; uni.uTime.value = t;
+      // カメラはゆっくり寄りながら横へ流れる
+      const k = Math.min(1, t / END);
+      cam.position.set(-1.2 + k * 2.4, -.4 + k * .6, 15.5 - k * 3.2); cam.lookAt(k * .8, 0, 0);
+      board.rotation.z = .5 + t * .012;
+      r2.render(sc, cam);
       if (!revealed && t > REVEAL) { revealed = true; wrap.classList.add('is-reveal'); enterReady(); }
-      if (t > END || (t > REVEAL && alive === 0 && tiles.every(tl => tl.spawned >= tl.pc && tl.pix))) finish();
+      if (t > END) finish();
     }
     raf = requestAnimationFrame(step);
   });

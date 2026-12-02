@@ -442,9 +442,11 @@ function startPreview(p, main = false) {
     v.addEventListener('timeupdate', tu);
   };
   p.video = v;
-  v.play().then(armed).catch(() => {
-    // 音付きの再生が止められたら、無音で流す
-    if (p.video !== v) return; v.muted = true; v.play().then(armed).catch(() => {});
+  v.play().then(armed).catch(e => {
+    if (p.video !== v) return;
+    // 音付きの再生がブラウザに止められたときだけ無音にする。読み込みの切り替えで中断されただけなら、そのままやり直す
+    if (e && e.name === 'NotAllowedError') v.muted = true;
+    v.play().then(armed).catch(() => {});
   });
 }
 function stopPreview(p) {
@@ -453,6 +455,14 @@ function stopPreview(p) {
   if (v !== mobVid) { v.removeAttribute('src'); v.load(); }
   p.video = null; p.isMain = false;
   if (p.vtex) { p.vtex.dispose(); p.vtex = null; }
+}
+
+/* スマホ: 次の作品の動画を先に読み込み始めておく（着いてすぐ再生できるように） */
+let preVid = null, preAnchor = -1;
+function warmNext(k) {
+  const w = S.list[k - 1], src = w && w.source?.type === 'file' ? media(w.source.src) : null; if (!src) return;
+  if (!preVid) { preVid = document.createElement('video'); preVid.muted = true; preVid.playsInline = true; preVid.crossOrigin = 'anonymous'; preVid.preload = 'auto'; }
+  if (preVid.dataset.src === src) return; preVid.dataset.src = src; preVid.src = src + ((w.startAt || 0) > 0 ? '#t=' + w.startAt : ''); preVid.load();
 }
 
 /* ------------------------------------------------------------------ HUD */
@@ -812,6 +822,7 @@ function frame(now) {
   const fov = FOV + Math.min(av * 7, 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   const fi = clamp(Math.round(S.s), 0, N + 1); if (fi !== S.focus) setFocus(fi);
+  if (TOUCH && S.anchor !== preAnchor) { preAnchor = S.anchor; warmNext(S.anchor + 1); }
 
   // ホバー判定
   raycaster.setFromCamera(pointer, camera);
@@ -833,8 +844,10 @@ function frame(now) {
     const sc = 0.86 + 0.14 * p.focus + 0.03 * p.hover; p.group.scale.setScalar(sc);
     eT.set(S.pmy * 0.1 * p.focus, S.pmx * 0.16 * p.focus + (1 - p.focus) * p.side * 0.22, 0); qT.setFromEuler(eT);
     p.group.quaternion.copy(p.baseQ).multiply(qT);
-    if (on && !p.video && now - S.focusSince > (TOUCH ? 300 : 700)) startPreview(p);   // スマホは着いて0.3秒後に再生
-    if (!on && p.video) { stopPreview(p); }
+    // スマホ: 行き先が決まった時点（移動中）から再生を始める。PC: 着いて0.7秒後に無音ループ
+    const want = TOUCH ? (p.k === S.anchor && ad < 1.2 && !tStart) : on;
+    if (want && !p.video && (TOUCH || now - S.focusSince > 700)) startPreview(p);
+    if (!want && p.video && !(TOUCH && tStart && p.k === S.anchor)) { stopPreview(p); }
   }
 
   updateHover(now);

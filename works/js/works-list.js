@@ -70,6 +70,23 @@ window.MIRA_WORKS = [
   "_file": "260720_0004_video_edit_8959_2.mp4"
  },
  {
+  "title": "Red in the Code",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w50.mp4"
+  },
+  "preview": "assets/video/w50_loop.mp4",
+  "thumb": "assets/video/w50.jpg?t=54.6",
+  "startAt": 0.0,
+  "duration": 115,
+  "_file": "Ref to video 丨 2026-09-09 20_08_03_1_1.mp4"
+ },
+ {
   "title": "UNTITLED 01",
   "sub": "",
   "category": "mv",
@@ -86,23 +103,6 @@ window.MIRA_WORKS = [
   "duration": 69,
   "_file": "R2V [Generation Goal] ピク_10-01_00_10_21.mp4",
   "_tempTitle": true
- },
- {
-  "title": "Red in the Code",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w50.mp4"
-  },
-  "preview": "assets/video/w50_loop.mp4",
-  "thumb": "assets/video/w50.jpg?t=54.6",
-  "startAt": 0.0,
-  "duration": 115,
-  "_file": "Ref to video 丨 2026-09-09 20_08_03_1_1.mp4"
  },
  {
   "title": "Cradle Me",
@@ -314,7 +314,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "PART 16",
+  "title": "Out Of This Gray",
   "sub": "",
   "category": "mv",
   "orientation": "portrait",
@@ -328,8 +328,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w16.jpg?t=0.9",
   "startAt": 0.0,
   "duration": 136,
-  "_file": "Part16.mp4",
-  "_tempTitle": true
+  "_file": "Part16.mp4"
  },
  {
   "title": "PART 11",
@@ -458,7 +457,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "noel完全",
+  "title": "noel",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -472,8 +471,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w35.jpg?t=78.2",
   "startAt": 0.0,
   "duration": 161,
-  "_file": "noel完全.mp4",
-  "_tempTitle": true
+  "_file": "noel完全.mp4"
  },
  {
   "title": "PART 22",
@@ -830,22 +828,5 @@ window.MIRA_WORKS = [
   "duration": 114,
   "_file": "Part25.mp4",
   "_tempTitle": true
- },
- {
-  "title": "Find the Spark",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w49.mp4"
-  },
-  "preview": "assets/video/w49_loop.mp4",
-  "thumb": "assets/video/w49.jpg?t=118.3",
-  "startAt": 0.0,
-  "duration": 194,
-  "_file": "Mira_Music＋Leave a Mark.mp4"
  }
 ];

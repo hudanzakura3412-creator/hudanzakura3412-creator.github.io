@@ -823,7 +823,7 @@ function frame(now) {
   const fov = FOV + Math.min(av * 7, 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   const fi = clamp(Math.round(S.s), 0, N + 1); if (fi !== S.focus) setFocus(fi);
-  if (TOUCH && S.anchor !== preAnchor) { preAnchor = S.anchor; warmNext(S.anchor + 1); }
+  if (TOUCH && S.anchor !== preAnchor) { preAnchor = S.anchor; warmNext(S.anchor); }   // 行き先の動画を移動中に読み込み始める
 
   // ホバー判定
   raycaster.setFromCamera(pointer, camera);
@@ -845,10 +845,10 @@ function frame(now) {
     const sc = 0.86 + 0.14 * p.focus + 0.03 * p.hover; p.group.scale.setScalar(sc);
     eT.set(S.pmy * 0.1 * p.focus, S.pmx * 0.16 * p.focus + (1 - p.focus) * p.side * 0.22, 0); qT.setFromEuler(eT);
     p.group.quaternion.copy(p.baseQ).multiply(qT);
-    // スマホ: 行き先が決まった時点（移動中）から再生を始める。PC: 着いて0.7秒後に無音ループ
-    const want = TOUCH ? (p.k === S.anchor && ad < 1.2 && !tStart) : on;
-    if (want && !p.video && (TOUCH || now - S.focusSince > 700)) startPreview(p);
-    if (!want && p.video && !(TOUCH && tStart && p.k === S.anchor)) { stopPreview(p); }
+    // スマホ: 作品の前に着いてから0.2秒後に本編を再生（その間はサムネが見える）。PC: 着いて0.7秒後に無音ループ
+    p.onSince = on ? (p.onSince || now) : 0;
+    if (on && !p.video && (TOUCH ? now - p.onSince > 200 : now - S.focusSince > 700)) startPreview(p);
+    if (!on && p.video) { stopPreview(p); }
   }
 
   updateHover(now);

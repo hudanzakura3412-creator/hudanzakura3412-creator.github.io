@@ -465,3 +465,14 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 .outro-legal{max-width:min(92vw,720px);margin-top:10px;font-size:10.5px;line-height:1.8;color:var(--dim);opacity:.55;display:flex;flex-direction:column;gap:6px}
 .outro-legal .ol-en{font:500 9.5px/1.6 var(--f-mono);letter-spacing:.06em}
 @media (max-width:700px){.outro-legal{font-size:9.5px;line-height:1.7;margin-top:2px}.outro-legal br{display:none}}
+
+/* アンビエント（PCのみ）: 再生中の動画を画面全体にうっすら流す */
+#ambient{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  filter:blur(30px) saturate(1.75) contrast(1.15) brightness(.66);transform:scale(1.1);transition:opacity 1.3s var(--ease);
+  -webkit-mask-image:radial-gradient(ellipse var(--rx,300px) var(--ry,200px) at var(--cx,50%) var(--cy,50%),transparent 0,transparent 85%,#000 165%);
+  mask-image:radial-gradient(ellipse var(--rx,300px) var(--ry,200px) at var(--cx,50%) var(--cy,50%),transparent 0,transparent 85%,#000 165%)}
+#ambient.is-on{opacity:.58}
+.th-ambient{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  filter:blur(42px) saturate(1.8) contrast(1.15) brightness(.66);transform:scale(1.12);transition:opacity 1.5s var(--ease)}
+#theater.is-open .th-ambient.is-on{opacity:.7}
+@media (hover:none),(max-width:899px){#ambient,.th-ambient{display:none}}

@@ -716,6 +716,45 @@ function updateHover(now) {
   hoverStage.style.transform = `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`;
 }
 
+/* ------------------------------------------------------------------ ambient（PCのみ）
+   再生中の動画を、画面全体にうっすら流す。動画を 64x36 の小さなキャンバスへ写し、CSSで全画面に引き伸ばしてぼかす
+   （動画をもう1本デコードしないので軽い）。カーソル再生中は空間全体に、全画面のシアターではプレーヤーの後ろに出る。 */
+// 「動きを減らす」設定のPCでも出す（ゆっくりした光のにじみで、画面が動くわけではないため）
+const AMB_OK = !TOUCH && !S.lite && innerWidth >= 900 && matchMedia('(hover:hover) and (pointer:fine)').matches;
+const ambEl = $('#ambient'), thAmbEl = $('#thAmbient');
+const ambCtx = AMB_OK && ambEl ? ambEl.getContext('2d') : null, thAmbCtx = AMB_OK && thAmbEl ? thAmbEl.getContext('2d') : null;
+let ambT = 0;
+function ambDraw(ctx, v, now) {
+  const vw = v.videoWidth, vh = v.videoHeight; if (!vw || v.readyState < 2) return;
+  // ゆっくり寄ったり流れたりさせる（切り取る範囲を少しずつ動かす）。前のコマを残して重ねるので、動きがなめらかに尾を引く
+  const z = 1.1 + 0.08 * Math.sin(now * 0.00025), sw = vw / z, sh = vh / z;
+  const sx = (vw - sw) * (0.5 + 0.5 * Math.sin(now * 0.00017)), sy = (vh - sh) * (0.5 + 0.5 * Math.cos(now * 0.00021));
+  try { ctx.globalAlpha = 0.3; ctx.drawImage(v, sx, sy, sw, sh, 0, 0, ctx.canvas.width, ctx.canvas.height); } catch (e) {}
+}
+function updateAmbient(now) {
+  if (!ambCtx) return;
+  const P = HV.i >= 0 ? panels[HV.i] : null;
+  const hv = (!S.theater && !S.index && P && P.video && P.isMain && P.vtex && !P.video.paused) ? P.video : null;
+  const tv = (S.theater && thVideo && thVideo.isConnected && thVideo.readyState >= 2 && !thVideo.paused) ? thVideo : null;
+  ambEl.classList.toggle('is-on', !!hv); thAmbEl.classList.toggle('is-on', !!tv);
+  if (hv) {
+    // パネルの上には重ねない（絵を明るくしないため）。パネルの位置に合わせて、だ円形に抜く
+    P.group.updateMatrixWorld(true); camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const hw = P.pw / 2, hh = P.ph / 2;
+    for (const [x, y] of [[-hw, hh], [hw, hh], [-hw, -hh], [hw, -hh]]) {
+      _hv.set(x, y, 0).applyMatrix4(P.mesh.matrixWorld).project(camera);
+      const px = (_hv.x * .5 + .5) * innerWidth, py = (-_hv.y * .5 + .5) * innerHeight;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    const st = ambEl.style;
+    st.setProperty('--cx', ((x0 + x1) / 2).toFixed(0) + 'px'); st.setProperty('--cy', ((y0 + y1) / 2).toFixed(0) + 'px');
+    st.setProperty('--rx', ((x1 - x0) / 2).toFixed(0) + 'px'); st.setProperty('--ry', ((y1 - y0) / 2).toFixed(0) + 'px');
+  }
+  if (now - ambT < 60) return; ambT = now;
+  if (hv) ambDraw(ambCtx, hv, now);
+  if (tv) ambDraw(thAmbCtx, tv, now);
+}
+
 /* ------------------------------------------------------------------ input */
 let wheelTimer = 0;
 function snap() {
@@ -870,7 +909,7 @@ function frame(now) {
   if (TOUCH && !tStart && (fi === 0 || fi === N + 1) && fi === S.anchor && Math.abs(S.s - fi) < 0.38) {
     if (now - S.focusSince > 200) for (const q of panels) if (q.video) stopPreview(q);
   }
-  updateHover(now);
+  updateHover(now); updateAmbient(now);
 
   for (const g of gates) { for (const m of g.userData.mats) m.uniforms.uTime.value = t * g.userData.dir; g.userData.dash.rotation.z += dt * 0.25 * g.userData.dir; g.userData.arc.rotation.z -= dt * 0.6 * g.userData.dir; g.scale.setScalar(1 + Math.sin(t * 1.3 + g.position.z) * 0.02); }
 

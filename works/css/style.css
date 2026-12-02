@@ -354,3 +354,20 @@ body.theater-open #stepper,body.index-open #stepper{opacity:0;pointer-events:non
 #intro.is-reveal{background:transparent}
 #intro.is-out{opacity:0;transition:opacity .8s var(--ease);pointer-events:none}
 body.intro #cursor{display:none}
+
+/* ===== v06: 一覧をそろった格子に（縦型も同じ枠に収める） ===== */
+.ix-grid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px 12px}
+.ix-thumb,.ix-card[data-o=portrait] .ix-thumb{aspect-ratio:16/9;background:#0a1230}
+.ix-bg,.ix-img{position:absolute;inset:0;background-image:var(--img);background-position:center}
+.ix-bg{background-size:cover;filter:blur(14px) brightness(.55) saturate(1.2);transform:scale(1.25)}
+.ix-img{background-size:cover;background-repeat:no-repeat;transition:transform .5s var(--ease)}
+.ix-card[data-o=portrait] .ix-img{background-size:contain}
+.ix-card:hover .ix-img{transform:scale(1.05)}
+.ix-n{font-size:15px;left:8px;bottom:6px}
+.ix-o{position:absolute;right:6px;top:6px;z-index:1;padding:3px 6px;border-radius:4px;font:700 10px/1 var(--f-jp);background:rgba(4,6,15,.7);color:var(--cyan)}
+.ix-t{margin-top:7px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ix-s{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-aspect-ratio:21/20),(max-width:760px){
+  .ix-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}
+  .ix-n{font-size:12px}.ix-t{font-size:10px}.ix-s{display:none}
+}

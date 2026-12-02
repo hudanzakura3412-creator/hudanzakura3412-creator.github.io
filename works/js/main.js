@@ -115,7 +115,7 @@ function prepTexture(w) {
         cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
         const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
         w._tex = tx; w._texAspect = img.naturalWidth / img.naturalHeight; w._img = u;
-        const card = $(`.ix-card[data-n="${w._n}"] .ix-thumb`); if (card) card.style.backgroundImage = `url("${u}")`;
+        const card = $(`.ix-card[data-n="${w._n}"] .ix-thumb`); if (card) card.style.setProperty('--img', `url("${new URL(u, location.href).href}")`);
         res();
       };
       img.onerror = () => fallback ? tryLoad(fallback, null) : res();
@@ -444,8 +444,8 @@ function buildIndex() {
   const grid = $('#ixGrid'); grid.innerHTML = '';
   S.list.forEach((w, i) => {
     const b = document.createElement('button'); b.className = 'ix-card'; b.dataset.o = isPortrait(w) ? 'portrait' : 'landscape'; b.dataset.n = w._n; b.style.setProperty('--i', i);
-    const bgUrl = w._img || poster(w).toDataURL('image/jpeg', .8);
-    b.innerHTML = `<div class="ix-thumb" style="background-image:url('${bgUrl}')"><span class="ix-n">${pad2(i + 1)}</span></div><div class="ix-t"></div><div class="ix-s"></div>`;
+    const bgUrl = w._img ? new URL(w._img, location.href).href : poster(w).toDataURL('image/jpeg', .8);
+    b.innerHTML = `<div class="ix-thumb" style="--img:url('${bgUrl}')"><span class="ix-bg"></span><span class="ix-img"></span><span class="ix-n">${pad2(i + 1)}</span>${isPortrait(w) ? '<span class="ix-o">縦</span>' : ''}</div><div class="ix-t"></div><div class="ix-s"></div>`;
     $('.ix-t', b).textContent = w.title || ''; $('.ix-s', b).textContent = w.sub || '';
     b.addEventListener('click', () => { toggleIndex(false); goTo(i + 1); });
     grid.appendChild(b);
@@ -635,7 +635,9 @@ function basis3(q) { const m = [q[0], q[2], q[4], q[1], q[3], q[5], 1, 1, 1], a 
   return mul3(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]); }
 function updateHover(now) {
   const f = S.focus - 1, p = panels[f];
-  const ok = !S.theater && !S.index && S.hover >= 0 && S.hover === f && Math.abs(S.s - S.focus) < 0.3 && p && p.w.source && !p.w.placeholder;
+  // パネルにカーソルがあるとき、または進む・戻るのバーにカーソルがあるとき（今の作品を再生し続ける）
+  const aimed = (S.hover >= 0 && S.hover === f) || S.overStepper;
+  const ok = !S.theater && !S.index && aimed && Math.abs(S.s - S.focus) < 0.3 && p && p.w.source && !p.w.placeholder;
   const want = ok ? f : -1;
   if (want !== HV.want) { HV.want = want; HV.since = now; }
   if (want < 0 && HV.i >= 0 && now - HV.since > 260) stopHover();
@@ -718,6 +720,8 @@ $('#spPrev').addEventListener('click', () => { if (!blocked()) goTo(S.anchor - 1
 $('#spNext').addEventListener('click', () => { if (!blocked()) goTo(S.anchor + 1); });
 $('#spList').addEventListener('click', () => toggleIndex(true));
 const stepper = $('#stepper');
+stepper.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') S.overStepper = true; });
+stepper.addEventListener('pointerleave', () => { S.overStepper = false; });
 ['spPrev', 'spNext'].forEach(id => {
   const b = $('#' + id), dir = id === 'spNext' ? 1 : -1;
   b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { stepper.dataset.peek = dir; updateStepper(true); } });
@@ -852,7 +856,7 @@ function frame(now) {
 }
 
 /* ------------------------------------------------------------------ intro（PCのみ）
-   ENTER のあと、作品のサムネとループ映像が画面いっぱいに現れ、左から順に粒子になって消えていく。
+   ENTER のあと、作品のサムネとループ映像が画面いっぱいに現れ、中央の近くから順に粒子になり、渦を巻いて中央へ吸い込まれる。
    粒子は半分の解像度のバッファに足し込んで描く（数万粒でも軽い）。クリック・スクロール・キーで飛ばせる。 */
 const introOK = () => GL_OK && !REDUCED && innerWidth >= 900 && matchMedia('(hover:hover) and (pointer:fine)').matches;
 function runIntro() {
@@ -878,7 +882,8 @@ function runIntro() {
         let tw = cw * sc * (port ? .56 : 1.05), th = port ? tw * 16 / 9 : tw * 9 / 16;
         if (th > ch * 1.25) { th = ch * 1.25; tw = port ? th * 9 / 16 : th * 16 / 9; }
         const x = c * cw + (cw - tw) / 2 + (Math.random() - .5) * cw * .5, y = r * ch + (ch - th) / 2 + (Math.random() - .5) * ch * .5;
-        tiles.push({ w, x, y, tw, th, layer: li, alpha: L.a, t0: .05 + Math.random() * 1.35 + li * .15, td: 1.75 + (x + tw / 2) / W * 1.45 + Math.random() * .25,
+        const dc = Math.hypot(x + tw / 2 - W / 2, y + th / 2 - H / 2) / Math.hypot(W / 2, H / 2);
+        tiles.push({ w, x, y, tw, th, layer: li, alpha: L.a, t0: .05 + Math.random() * 1.35 + li * .15, td: 1.65 + dc * 1.5 + Math.random() * .2, dx: x, dy: y, dw: tw, dh: th,
           col: accentOf(w), img: null, vid: null, spawned: 0, pix: null, pc: 0, pr: 0 });
       }
     });
@@ -892,7 +897,8 @@ function runIntro() {
     const MAX = 110000, px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX),
       age = new Float32Array(MAX), life = new Float32Array(MAX), pr = new Uint8Array(MAX), pg = new Uint8Array(MAX), pb = new Uint8Array(MAX);
     let np = 0;
-    const STEP = 3, SWEEP = .55;
+    const STEP = 3, SWEEP = .55, CX = PW / 2, CY = PH * .49;
+    let absorbed = 0;
     const off = document.createElement('canvas'), og = off.getContext('2d', { willReadFrequently: true });
     function sample(t) {
       t.pc = Math.max(1, Math.round(t.tw / 2 / STEP)); t.pr = Math.max(1, Math.round(t.th / 2 / STEP));
@@ -908,17 +914,17 @@ function runIntro() {
           let R = P ? P[o] : 120, G = P ? P[o + 1] : 160, B = P ? P[o + 2] : 255;
           const lum = (R + G + B) / 3; if (lum < 18 && Math.random() < .7) continue;
           const i = np++;
-          px[i] = t.x / 2 + c * STEP + Math.random() * STEP; py[i] = t.y / 2 + r * STEP + Math.random() * STEP;
-          const a = -Math.PI / 2 + (Math.random() - .3) * 1.3, sp = 14 + Math.random() * 46;
-          vx[i] = Math.cos(a) * sp * .6 + 18 + Math.random() * 22; vy[i] = Math.sin(a) * sp;
-          age[i] = 0; life[i] = .9 + Math.random() * 1.5;
+          px[i] = (t.dx + (c + Math.random()) * t.dw / t.pc) / 2; py[i] = (t.dy + (r + Math.random()) * t.dh / t.pr) / 2;
+          const ex = px[i] - CX, ey = py[i] - CY, er = Math.hypot(ex, ey) + 1, kick = 25 + Math.random() * 40;
+          vx[i] = -ey / er * kick * 1.4 + (Math.random() - .5) * 30; vy[i] = ex / er * kick * 1.4 + (Math.random() - .5) * 30;
+          age[i] = 0; life[i] = 3.2 + Math.random() * 1.6;
           pr[i] = Math.min(255, R * 1.15 + 10); pg[i] = Math.min(255, G * 1.15 + 10); pb[i] = Math.min(255, B * 1.2 + 16);
         }
       }
     }
 
     let t0 = performance.now(), last = t0, raf = 0, ending = false, revealed = false, finished = false;
-    const END = 4.9, REVEAL = 3.9;
+    const END = 5.9, REVEAL = 4.4;
     function finish() {
       if (finished) return; finished = true; cancelAnimationFrame(raf);
       wrap.classList.add('is-out'); tiles.forEach(t => { if (t.vid) { t.vid.pause(); t.vid.removeAttribute('src'); t.vid.load(); } });
@@ -935,12 +941,16 @@ function runIntro() {
       gT.clearRect(0, 0, W, H);
       for (const tl of tiles) {
         const a = clamp((t - tl.t0) / .5, 0, 1); if (a <= 0) continue;
-        const e = 1 - Math.pow(1 - a, 3), drift = t * (tl.layer ? 7 : 3);
+        const e = 1 - Math.pow(1 - a, 3);
+        const s = .86 + .14 * e, w = tl.tw * s, h = tl.th * s;
+        const th = .045 * t * t * (tl.layer ? 1 : .7), pull = 1 - .07 * clamp((t - .8) / 2.6, 0, 1);
+        const ox = tl.x + tl.tw / 2 - W / 2, oy = tl.y + tl.th / 2 - H / 2;
+        const mx = W / 2 + (ox * Math.cos(th) - oy * Math.sin(th)) * pull, my = H / 2 + (ox * Math.sin(th) + oy * Math.cos(th)) * pull;
+        const x = mx - w / 2, y = my - h / 2; tl.dx = x; tl.dy = y; tl.dw = w; tl.dh = h;
         if (t >= tl.td && !tl.pix) sample(tl);
         let cut = 0;
         if (t >= tl.td) { const k = clamp((t - tl.td) / SWEEP, 0, 1); cut = k; spawnCols(tl, Math.ceil(k * tl.pc)); }
         if (cut >= 1) continue;
-        const s = .86 + .14 * e, w = tl.tw * s, h = tl.th * s, x = tl.x + (tl.tw - w) / 2, y = tl.y + (tl.th - h) / 2 - drift;
         const src = tl.vid && tl.vid.readyState >= 2 ? tl.vid : tl.img;
         gT.save(); gT.globalAlpha = e * tl.alpha;
         gT.beginPath(); gT.rect(x + w * cut, y - 2, w * (1 - cut) + 2, h + 4); gT.clip();
@@ -949,16 +959,27 @@ function runIntro() {
         if (cut > 0) { gT.globalAlpha = .55; gT.fillStyle = tl.col; gT.fillRect(x + w * cut - 1, y, 2, h); }
         gT.restore();
       }
+      // 中央の渦の光（吸い込んだ粒の量で強くなる。白くは光らせない）
+      const gl = Math.min(1, absorbed / 9000) * (t < REVEAL ? 1 : Math.max(0, 1 - (t - REVEAL) / 1.2));
+      if (gl > .01) {
+        const R = Math.min(W, H) * (.12 + .2 * gl), gr = gT.createRadialGradient(W / 2, H * .49, 0, W / 2, H * .49, R);
+        gr.addColorStop(0, `rgba(127,231,255,${.32 * gl})`); gr.addColorStop(.35, `rgba(61,123,255,${.22 * gl})`); gr.addColorStop(.7, `rgba(255,79,163,${.1 * gl})`); gr.addColorStop(1, 'rgba(4,6,15,0)');
+        gT.globalAlpha = 1; gT.fillStyle = gr; gT.fillRect(0, 0, W, H);
+      }
       // 粒子（残像を少し残して描く）
       for (let i = 0; i < buf.length; i += 4) { buf[i] = buf[i] * .8; buf[i + 1] = buf[i + 1] * .8; buf[i + 2] = buf[i + 2] * .8; }
-      let alive = 0;
+      let alive = 0; const outF = t < REVEAL ? 1 : Math.max(0, 1 - (t - REVEAL) / 1.3);
       for (let i = 0; i < np; i++) {
         if (age[i] >= life[i]) continue; alive++;
         age[i] += dt;
-        vx[i] += Math.sin(py[i] * .045 + t * 1.7) * 26 * dt; vy[i] += (Math.cos(px[i] * .04 - t * 1.3) * 18 - 10) * dt;
-        vx[i] *= .992; vy[i] *= .992; px[i] += vx[i] * dt; py[i] += vy[i] * dt;
-        const X = px[i] | 0, Y = py[i] | 0; if (X < 0 || Y < 0 || X >= PW || Y >= PH) { age[i] = life[i]; continue; }
-        const k = 1 - age[i] / life[i], a = k * k * 1.35, o = (Y * PW + X) * 4;
+        const dx = px[i] - CX, dy = py[i] - CY, r = Math.hypot(dx, dy) + .001;
+        if (r < 4) { age[i] = life[i]; absorbed++; continue; }
+        const om = .8 + 64 / (r + 22), inw = (26 + r * .62) * (1 + Math.max(0, t - 3.3) * 1.6);
+        const tx = -dy * om - dx / r * inw, ty = dx * om - dy / r * inw, f = Math.min(1, 2.4 * dt);
+        vx[i] += (tx - vx[i]) * f; vy[i] += (ty - vy[i]) * f;
+        px[i] += vx[i] * dt; py[i] += vy[i] * dt;
+        const X = px[i] | 0, Y = py[i] | 0; if (X < 0 || Y < 0 || X >= PW || Y >= PH) continue;
+        const k = 1 - age[i] / life[i], a = k * 1.3 * Math.min(1, r / 30) * outF, o = (Y * PW + X) * 4;
         buf[o] += pr[i] * a; buf[o + 1] += pg[i] * a; buf[o + 2] += pb[i] * a;
         if (X + 1 < PW) { buf[o + 4] += pr[i] * a * .45; buf[o + 5] += pg[i] * a * .45; buf[o + 6] += pb[i] * a * .45; }
       }
@@ -970,7 +991,7 @@ function runIntro() {
       }
       gP.putImageData(img, 0, 0);
       if (!revealed && t > REVEAL) { revealed = true; wrap.classList.add('is-reveal'); enterReady(); }
-      if (t > END || (t > 3.4 && alive === 0 && tiles.every(tl => tl.spawned >= tl.pc && tl.pix))) finish();
+      if (t > END || (t > REVEAL && alive === 0 && tiles.every(tl => tl.spawned >= tl.pc && tl.pix))) finish();
     }
     raf = requestAnimationFrame(step);
   });

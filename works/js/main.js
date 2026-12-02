@@ -203,7 +203,7 @@ void main(){ vec3 d = normalize(vD); float t = uTime * .03;
   float a = fbm(d * 2.4 + vec3(t, 0., t * .6)); float b = fbm(d * 3.6 + vec3(4., t * .8, -t) + a);
   vec3 col = vec3(.012, .018, .05);
   col += uA * smoothstep(.45, .85, a) * .13; col += uB * smoothstep(.5, .9, b) * .1;
-  col += mix(uA, uB, d.x * .5 + .5) * pow(max(0., 1. - abs(d.y + .12) * 3.), 3.) * .07;
+  col += mix(uA, uB, d.x * .5 + .5) * pow(clamp(1. - abs(d.y + .12) * 3., 0., 1.), 3.) * .07;
   gl_FragColor = vec4(col, 1.); }`;
 const FX_FS = `uniform sampler2D tDiffuse; uniform float uVel, uPulse, uTime; varying vec2 vUv;
 void main(){ vec2 c = vUv - .5; float r = length(c);
@@ -213,6 +213,7 @@ void main(){ vec2 c = vUv - .5; float r = length(c);
     col += vec3(texture2D(tDiffuse, uv + c * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca).b); }
   col /= 6.;
   col *= (1. - .3 * smoothstep(.3, .85, r)) * .84;
+  col = clamp(col, 0., 64.); if (!(col.r + col.g + col.b >= 0.)) col = vec3(0.);
   gl_FragColor = vec4(col, 1.); }`;
 const INST_VS = `attribute vec3 aCA, aCB; attribute float aOp; varying vec3 vA, vB; varying vec2 vUv; varying float vG, vO;
 void main(){ vA = aCA; vB = aCB; vO = aOp; vUv = uv; vG = position.z + .5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`;
@@ -226,7 +227,7 @@ function ringMat(a, b, op) {
     uniforms: { uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uOp: { value: op }, uTime: { value: 0 } },
     vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `varying vec2 vP; uniform vec3 uA, uB; uniform float uOp, uTime; void main(){ float g = atan(vP.y, vP.x) / 6.2832 + uTime * .06;
-      vec3 c = mix(uA, uB, .5 + .5 * sin(g * 6.2832)); float a = .18 + .82 * pow(.5 + .5 * sin(g * 12.566 + 1.), 2.); gl_FragColor = vec4(c, a * uOp); }` });
+      vec3 c = mix(uA, uB, .5 + .5 * sin(g * 6.2832)); float w = clamp(.5 + .5 * sin(g * 12.566 + 1.), 0., 1.); float a = .18 + .82 * w * w; gl_FragColor = vec4(c, a * uOp); }` });
 }
 
 function makeGlowTex() {
@@ -262,7 +263,7 @@ function initScene() {
   }
   instColors(sgeo, n, i => streakData[i].big ? 0.5 : 0.1 + Math.random() * 0.55);
   streaks = new THREE.InstancedMesh(sgeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: INST_VS,
-    fragmentShader: `varying vec3 vA, vB; varying float vG, vO; void main(){ gl_FragColor = vec4(mix(vB, vA, vG) + vec3(.08) * pow(vG, 8.), vO * vG * vG * .6); }` }), n);
+    fragmentShader: `varying vec3 vA, vB; varying float vG, vO; void main(){ float g = clamp(vG, 0., 1.); gl_FragColor = vec4(mix(vB, vA, g) + vec3(.08) * pow(g, 8.), vO * g * g * .6); }` }), n);
   streaks.frustumCulled = false; scene.add(streaks);
 
   // グリッドの床
@@ -300,6 +301,7 @@ function initScene() {
   // 衝撃波（作品に着いた瞬間に広がる輪）
   shock = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 128), ringMat(PALETTE[0], PAIR2[0], 0)); shock.visible = false; shock.userData.t = 9; scene.add(shock);
 
+  S.touch = matchMedia('(hover:none)').matches;
   if (!S.lite) {
     // 星雲（作品ごとに色が移り変わる背景）
     nebula = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -321,13 +323,15 @@ function initScene() {
         gl_FragColor = vec4(mix(vA, vB, g), vO * (.2 + .8 * g * g) * .7 + e * vO * .45); }` }), m);
     shards.frustumCulled = false; scene.add(shards);
 
-    // 後処理（ブルーム＋色収差＋放射ブラー）
+    // 後処理（ブルーム＋色収差＋放射ブラー）。スマホでは使わない（計算の乱れが黒い四角になって広がることがある）
+    if (!S.touch || FORCE_HQ) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.18, 0.5, 0.66); composer.addPass(bloom);
     fxPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uVel: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: FX_FS });
     composer.addPass(fxPass); composer.addPass(new OutputPass());
+    }
   }
 }
 

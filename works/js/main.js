@@ -51,7 +51,7 @@ function tickLoader() {
   ld.shown = Math.min(ld.goal, ld.shown + dt * (0.9 + (ld.goal - ld.shown) * 3));
   $('#ldNum').textContent = String(Math.round(ld.shown * 100)).padStart(3, '0');
   $('#ldBar').style.width = (ld.shown * 100) + '%';
-  if (ld.shown < 0.999) requestAnimationFrame(tickLoader); else $('#loader').classList.add('is-done');
+  if (ld.shown < 0.999) requestAnimationFrame(tickLoader); else { $('#ldNum').textContent = '100'; $('#loader').classList.add('is-done'); }
 }
 
 /* ------------------------------------------------------------------ text fx */
@@ -158,7 +158,7 @@ void main(){ vUv = uv; vec3 p = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
 const PANEL_FS = `
 varying vec2 vUv;
-uniform sampler2D uTex; uniform vec2 uSize; uniform vec3 uAccent, uAccent2;
+uniform sampler2D uTex, uTex2; uniform float uMix, uTexAspect2; uniform vec2 uSize; uniform vec3 uAccent, uAccent2;
 uniform float uTexAspect, uFocus, uHover, uAlpha, uTime, uVel;
 float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main(){
@@ -171,6 +171,11 @@ void main(){
   float tear = step(.94, sin(iuv.y * 38. + uTime * 11.)) * v * .035;
   float sh = .0035 * uHover + v * .012 + tear;
   vec3 col = vec3(texture2D(uTex, iuv + vec2(sh, 0.)).r, texture2D(uTex, iuv).g, texture2D(uTex, iuv - vec2(sh, 0.)).b);
+  // 2枚目（スマホの動画）。サムネの上にふわっと重ねる
+  vec2 sc2 = uTexAspect2 > pa ? vec2(pa / uTexAspect2, 1.) : vec2(1., uTexAspect2 / pa);
+  vec2 iuv2 = (p / (hs * 2.)) * sc2 * (1. - .05 * uHover) + .5;
+  vec3 col2 = vec3(texture2D(uTex2, iuv2 + vec2(sh, 0.)).r, texture2D(uTex2, iuv2).g, texture2D(uTex2, iuv2 - vec2(sh, 0.)).b);
+  col = mix(col, col2, uMix);
   col *= mix(.28, .8, uFocus);
   vec3 grad = mix(uAccent, uAccent2, clamp(iuv.y + .25 * sin(iuv.x * 3. + uTime * .6), 0., 1.));
   col = mix(col, grad * .5, .3 * (1. - uFocus)); col += grad * .02;
@@ -370,7 +375,7 @@ function build() {
     const mat = new THREE.ShaderMaterial({
       vertexShader: PANEL_VS, fragmentShader: PANEL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: {
-        uTex: { value: w._tex }, uSize: { value: size }, uAccent: { value: new THREE.Color(accentOf(w)) }, uAccent2: { value: new THREE.Color(accent2Of(w)) }, uTexAspect: { value: w._texAspect },
+        uTex: { value: w._tex }, uTex2: { value: w._tex }, uMix: { value: 0 }, uTexAspect2: { value: w._texAspect }, uSize: { value: size }, uAccent: { value: new THREE.Color(accentOf(w)) }, uAccent2: { value: new THREE.Color(accent2Of(w)) }, uTexAspect: { value: w._texAspect },
         uFocus: { value: 0 }, uHover: { value: 0 }, uAlpha: { value: 0 }, uTime: { value: 0 }, uVel: { value: 0 },
       },
     });
@@ -434,7 +439,9 @@ function startPreview(p, main = false, defer = false) {
   const swap = () => {
     if (p.video !== v || p.vtex) return;
     p.vtex = new THREE.VideoTexture(v); p.vtex.colorSpace = THREE.SRGBColorSpace;
-    p.mesh.material.uniforms.uTex.value = p.vtex; p.mesh.material.uniforms.uTexAspect.value = (v.videoWidth / v.videoHeight) || p.w._texAspect;
+    const U = p.mesh.material.uniforms, asp = (v.videoWidth / v.videoHeight) || p.w._texAspect;
+    // スマホ: 動画は2枚目に入れておき、着いてから重ねる（サムネは見えたまま）。PC: そのまま差し替え
+    if (TOUCH) { U.uTex2.value = p.vtex; U.uTexAspect2.value = asp; } else { U.uTex.value = p.vtex; U.uTexAspect.value = asp; }
   };
   const armed = () => {
     if (p.video !== v) return;
@@ -839,7 +846,8 @@ function frame(now) {
     p.focus = damp(p.focus, on, 5, dt); p.hover = damp(p.hover, S.hover === p.i ? 1 : 0, 8, dt);
     let alpha = clamp(1.75 - ad, 0, 1); alpha *= (1 - THREE.MathUtils.smoothstep(d, 0.12, 0.4)) * THREE.MathUtils.smoothstep(S.s, 0.2, 0.8);
     u.uAlpha.value = alpha; u.uFocus.value = Math.max(p.focus, p.hover * 0.6); u.uHover.value = p.hover; u.uTime.value = t; u.uVel.value = S.vel;
-    if (!p.vtex) { u.uTex.value = p.w._tex; u.uTexAspect.value = p.w._texAspect; }
+    if (!p.vtex) { u.uTex.value = p.w._tex; u.uTexAspect.value = p.w._texAspect; u.uTex2.value = p.w._tex; u.uTexAspect2.value = p.w._texAspect; u.uMix.value = 0; }
+    else if (TOUCH) u.uMix.value = damp(u.uMix.value, (on && now - p.onSince > 200) ? 1 : 0, 9, dt);
     p.group.visible = alpha > 0.01;
     p.glow.material.opacity = alpha * (0.12 + 0.5 * p.focus);
     for (const gm of p.ghosts) { gm.material.uniforms.uAlpha.value = alpha * (0.3 + 0.7 * p.focus); gm.material.uniforms.uTime.value = t; gm.position.z = -0.7 * gm.userData.n * (1 + Math.min(av, 2) * 1.6); }
@@ -850,9 +858,9 @@ function frame(now) {
     // スマホ: 作品の前に着いてから0.2秒後に本編を再生（その間はサムネが見える）。PC: 着いて0.7秒後に無音ループ
     p.onSince = on ? (p.onSince || now) : 0;
     if (TOUCH) {
-      // スマホ: 移動中は動画に一切さわらない（止める・読み込む・音の切り替えが移動中に入ると動きが引っかかる）。
-      // 前の作品は流したまま移動し、着いて0.2秒後に「前を止める→次を再生」を同じ瞬間にまとめて行う
-      if (on && !tStart && p.k === S.anchor && now - p.onSince > 200 && !p.video) {
+      // スマホ: 動画の切り替え（前を止める→次を再生）は、指を離した瞬間に同時に行う。
+      // 着く頃（サムネが大きくなる動きの最中）には何もしない。映像は着いて0.2秒後にサムネの上へ重ねるだけ
+      if (!tStart && p.k === S.anchor && ad < 1.2 && !p.video) {
         for (const q of panels) if (q !== p && q.video) stopPreview(q);
         startPreview(p, true);
       }

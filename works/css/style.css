@@ -444,3 +444,19 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 
 /* v15: スマホは「上から下へ」のスワイプで進む */
 @media (hover:none){.hs-arrows{transform:none}.hs-txt em::after{content:"（上から下へスワイプ）";display:block;margin-top:5px;font-size:11px;opacity:.75}}
+
+/* ロード完了でノエルがポンと出る */
+.ld-count{position:relative}
+.ld-noel{position:absolute;right:0;bottom:.02em;width:clamp(84px,22vw,132px);aspect-ratio:1;pointer-events:none}
+.ld-noel img{width:100%;height:100%;display:block;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--cyan),0 8px 30px rgba(0,0,0,.5);transform:scale(0);transform-origin:50% 100%}
+.ld-noel i{position:absolute;left:50%;top:50%;width:14%;aspect-ratio:1;margin:-7%;opacity:0;background:var(--pink);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.ld-noel i:nth-child(2){background:var(--cyan)}.ld-noel i:nth-child(3){background:#ffe27a}
+#loader.is-done .ld-noel img{animation:noelPop .9s cubic-bezier(.3,1.4,.5,1) .12s both,noelBob 2.4s ease-in-out 1.1s infinite}
+#loader.is-done .ld-noel i{animation:noelSpark .7s ease-out .3s both}
+#loader.is-done .ld-noel i:nth-child(1){--x:-95%;--y:-80%}
+#loader.is-done .ld-noel i:nth-child(2){--x:90%;--y:-95%;animation-delay:.38s}
+#loader.is-done .ld-noel i:nth-child(3){--x:5%;--y:-125%;animation-delay:.34s}
+@keyframes noelPop{0%{transform:translateY(40%) scale(0) rotate(-18deg)}38%{transform:translateY(-22%) scale(1.18,1.26) rotate(8deg)}56%{transform:translateY(0) scale(1.14,.86) rotate(-4deg)}74%{transform:translateY(-6%) scale(.97,1.05) rotate(2deg)}100%{transform:none}}
+@keyframes noelBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6%) rotate(2deg)}}
+@keyframes noelSpark{0%{opacity:0;transform:translate(0,0) scale(.2) rotate(0)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1) rotate(120deg)}}
+@media (prefers-reduced-motion:reduce){#loader.is-done .ld-noel img{animation:none;transform:none}#loader.is-done .ld-noel i{animation:none}}

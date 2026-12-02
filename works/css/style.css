@@ -441,3 +441,6 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 
 /* v14: 自動再生していないときは AUTO の表示を隠す */
 #thAuto[hidden]{display:none}
+
+/* v15: スマホは「上から下へ」のスワイプで進む */
+@media (hover:none){.hs-arrows{transform:none}.hs-txt em::after{content:"（上から下へスワイプ）";display:block;margin-top:5px;font-size:11px;opacity:.75}}

@@ -725,7 +725,8 @@ addEventListener('wheel', e => {
 let tStart = null;
 addEventListener('touchstart', e => { if (blocked() || e.target.closest('button,a,.filters')) { tStart = null; return; } tStart = { y: e.touches[0].clientY, x: e.touches[0].clientX, t: S.target, moved: false }; }, { passive: true });
 addEventListener('touchmove', e => {
-  if (!tStart) return; const dy = tStart.y - e.touches[0].clientY, dx = tStart.x - e.touches[0].clientX;
+  // 指を上から下へ動かすと次の作品へ（横は、右から左へで次へ）
+  if (!tStart) return; const dy = e.touches[0].clientY - tStart.y, dx = tStart.x - e.touches[0].clientX;
   const d = Math.abs(dy) > Math.abs(dx) ? dy : dx; if (Math.abs(d) > 8) tStart.moved = true;
   S.target = clamp(tStart.t + d / innerHeight * 2.2, -0.2, N + 1.2);
 }, { passive: true });

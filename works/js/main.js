@@ -850,18 +850,21 @@ function frame(now) {
     // スマホ: 作品の前に着いてから0.2秒後に本編を再生（その間はサムネが見える）。PC: 着いて0.7秒後に無音ループ
     p.onSince = on ? (p.onSince || now) : 0;
     if (TOUCH) {
-      // 重い処理（前の動画を止める・次の動画を読み込む）は、指を離した瞬間にまとめて済ませる。
-      // 移動中は何もしないので動きが止まらない。再生だけ、着いて0.2秒後に始める
-      const mine = p.k === S.anchor;
-      if (mine && !p.video && !tStart && ad < 1.5) startPreview(p, true, true);
-      if (!mine && p.video && !tStart) stopPreview(p);
-      if (p.pending && on && now - p.onSince > 200) { const g = p.pending; p.pending = null; g(); }
+      // スマホ: 移動中は動画に一切さわらない（止める・読み込む・音の切り替えが移動中に入ると動きが引っかかる）。
+      // 前の作品は流したまま移動し、着いて0.2秒後に「前を止める→次を再生」を同じ瞬間にまとめて行う
+      if (on && !tStart && p.k === S.anchor && now - p.onSince > 200 && !p.video) {
+        for (const q of panels) if (q !== p && q.video) stopPreview(q);
+        startPreview(p, true);
+      }
     } else {
       if (on && !p.video && now - S.focusSince > 700) startPreview(p);
       if (!on && p.video) { stopPreview(p); }
     }
   }
 
+  if (TOUCH && !tStart && (fi === 0 || fi === N + 1) && fi === S.anchor && Math.abs(S.s - fi) < 0.38) {
+    if (now - S.focusSince > 200) for (const q of panels) if (q.video) stopPreview(q);
+  }
   updateHover(now);
 
   for (const g of gates) { for (const m of g.userData.mats) m.uniforms.uTime.value = t * g.userData.dir; g.userData.dash.rotation.z += dt * 0.25 * g.userData.dir; g.userData.arc.rotation.z -= dt * 0.6 * g.userData.dir; g.scale.setScalar(1 + Math.sin(t * 1.3 + g.position.z) * 0.02); }

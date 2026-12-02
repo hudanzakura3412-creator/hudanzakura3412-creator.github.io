@@ -823,7 +823,7 @@ function frame(now) {
   const fov = FOV + Math.min(av * 7, 16); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
 
   const fi = clamp(Math.round(S.s), 0, N + 1); if (fi !== S.focus) setFocus(fi);
-  if (TOUCH && S.anchor !== preAnchor) { preAnchor = S.anchor; warmNext(S.anchor); }   // 行き先の動画を移動中に読み込み始める
+  // （スマホの先読みはやめた: スワイプの瞬間に動画の読み込みが走り、動きが一瞬固まるため）
 
   // ホバー判定
   raycaster.setFromCamera(pointer, camera);

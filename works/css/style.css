@@ -429,3 +429,12 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 .hero-scroll{white-space:nowrap}
 @media (hover:none){.hs-mouse{display:none}.hs-txt b{font-size:0}.hs-txt b::after{content:"SWIPE";font-size:13px}}
 @media (prefers-reduced-motion:reduce){.hs-mouse i,.hs-arrows i{animation:none}}
+
+/* ===== v13: 見出しを少し小さく／AUTO PLAY を右下の隅へ ===== */
+.hero-title{font-size:clamp(48px,12.6vw,208px)}
+.hero-cta{position:absolute;margin:0;right:calc(var(--pad) + 46px);bottom:calc(env(safe-area-inset-bottom) + 64px)}
+#btnAuto{padding:13px 22px}
+@media (max-aspect-ratio:21/20),(max-width:760px){
+  .hero-cta{right:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 150px)}
+  #btnAuto{padding:11px 16px}
+}

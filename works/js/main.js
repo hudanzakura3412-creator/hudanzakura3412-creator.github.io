@@ -413,7 +413,8 @@ function build() {
 }
 
 /* パネル上の無音プレビュー（mp4があるときだけ） */
-function startPreview(p, main = false) {
+function startPreview(p, main = false, defer = false) {
+  // defer=true: 読み込みだけ始めて、再生は p.pending() を呼ぶまで待つ（スマホ: 指を離した時に読み込み、着いてから再生）
   // main=false: 無音ループ（preview があればそれ、無ければ本編）／ main=true: 本編を開始秒から
   // スマホは、作品の前に着いたら本編を音付きで自動再生する
   const fileSrc = p.w.source?.type === 'file' ? media(p.w.source.src) : null;
@@ -442,16 +443,17 @@ function startPreview(p, main = false) {
     v.addEventListener('timeupdate', tu);
   };
   p.video = v;
-  v.play().then(armed).catch(e => {
+  const go = () => v.play().then(armed).catch(e => {
     if (p.video !== v) return;
     // 音付きの再生がブラウザに止められたときだけ無音にする。読み込みの切り替えで中断されただけなら、そのままやり直す
     if (e && e.name === 'NotAllowedError') v.muted = true;
     v.play().then(armed).catch(() => {});
   });
+  if (defer) { p.pending = go; try { v.load(); } catch (e) {} } else go();
 }
 function stopPreview(p) {
   if (!p.video) return;
-  const v = p.video; v.pause(); v.onended = null; v.onloadedmetadata = null;
+  const v = p.video; p.pending = null; v.pause(); v.onended = null; v.onloadedmetadata = null;
   if (v !== mobVid) { v.removeAttribute('src'); v.load(); }
   p.video = null; p.isMain = false;
   if (p.vtex) { p.vtex.dispose(); p.vtex = null; }
@@ -847,8 +849,17 @@ function frame(now) {
     p.group.quaternion.copy(p.baseQ).multiply(qT);
     // スマホ: 作品の前に着いてから0.2秒後に本編を再生（その間はサムネが見える）。PC: 着いて0.7秒後に無音ループ
     p.onSince = on ? (p.onSince || now) : 0;
-    if (on && !p.video && (TOUCH ? now - p.onSince > 200 : now - S.focusSince > 700)) startPreview(p);
-    if (!on && p.video) { stopPreview(p); }
+    if (TOUCH) {
+      // 重い処理（前の動画を止める・次の動画を読み込む）は、指を離した瞬間にまとめて済ませる。
+      // 移動中は何もしないので動きが止まらない。再生だけ、着いて0.2秒後に始める
+      const mine = p.k === S.anchor;
+      if (mine && !p.video && !tStart && ad < 1.5) startPreview(p, true, true);
+      if (!mine && p.video && !tStart) stopPreview(p);
+      if (p.pending && on && now - p.onSince > 200) { const g = p.pending; p.pending = null; g(); }
+    } else {
+      if (on && !p.video && now - S.focusSince > 700) startPreview(p);
+      if (!on && p.video) { stopPreview(p); }
+    }
   }
 
   updateHover(now);

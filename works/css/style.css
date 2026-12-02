@@ -393,3 +393,9 @@ body.intro #cursor{display:none}
   .ix-bg{filter:none;transform:none;opacity:.3}
   #hoverStage{display:none}
 }
+
+/* ===== v09: 曲情報を上げて、進む・戻るのバーと重ならないようにする ===== */
+#info,#info.flip{bottom:max(18vh,168px)}
+@media (max-aspect-ratio:21/20),(max-width:760px){
+  #info,#info.flip{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+}

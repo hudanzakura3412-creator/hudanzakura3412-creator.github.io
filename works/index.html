@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIRA MUSIC — Works</title>
+<meta name="description" content="MIRA Music のミュージックビデオとAI作品のギャラリー。">
+<meta name="theme-color" content="#04060f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syncopate:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=23">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body data-station="hero">
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="hoverStage" aria-hidden="true"></div>
+<div class="fx-aura" aria-hidden="true"></div>
+<div class="fx-vignette" aria-hidden="true"></div>
+<div class="fx-grain" aria-hidden="true"></div>
+<div class="fx-flash" id="flash" aria-hidden="true"></div>
+<div class="fx-wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- ローディング -->
+<div id="loader">
+  <div class="ld-inner">
+    <div class="ld-label">MIRA MUSIC / WORKS</div>
+    <div class="ld-count"><span id="ldNum">000</span></div>
+    <div class="ld-bar"><i id="ldBar"></i></div>
+    <div class="ld-sub">LOADING SPACE</div>
+    <button class="ld-enter" id="ldEnter"><span>ENTER</span><em>SOUND ON</em></button>
+  </div>
+</div>
+
+<!-- 上部HUD -->
+<header class="hud-top">
+  <a class="brand" href="#" data-go="0" aria-label="MIRA MUSIC トップへ">
+    <img src="assets/logo_mira_music.png" alt="MIRA MUSIC">
+  </a>
+  <div class="filters" id="filters" role="group" aria-label="作品の絞り込み">
+    <button class="chip is-on" data-filter="all">ALL</button>
+    <button class="chip" data-filter="mv">MV</button>
+    <button class="chip" data-filter="ai">AI WORKS</button>
+    <button class="chip" data-filter="landscape">横型</button>
+    <button class="chip" data-filter="portrait">縦型</button>
+  </div>
+  <nav class="nav">
+    <button data-go="1">WORKS</button>
+    <button id="btnIndex">INDEX</button>
+    <button data-go="end">ABOUT</button>
+  </nav>
+</header>
+
+<!-- ヒーロー -->
+<section id="hero" class="layer">
+  <p class="hero-kicker"><span>MUSIC VIDEO</span><i></i><span>AI CREATIVE WORKS</span></p>
+  <h1 class="hero-title" aria-label="MIRA MUSIC">
+    <span class="row" data-split>MIRA</span>
+    <span class="row row--line" data-split>MUSIC</span>
+  </h1>
+  <p class="hero-lead">音と映像のあいだへ。</p>
+  <button class="scroll-cue" data-go="1"><span>SCROLL TO ENTER</span><i></i></button>
+</section>
+
+<!-- 作品情報 -->
+<section id="info" class="layer" aria-live="polite">
+  <div class="info-num"><b id="iNum">01</b><span id="iTotal">/ 05</span></div>
+  <div class="info-tags"><span id="iCat" class="tag">MV</span><span id="iOri" class="tag tag--ghost">16:9</span></div>
+  <h2 class="info-title" id="iTitle"></h2>
+  <p class="info-sub" id="iSub"></p>
+  <p class="info-desc" id="iDesc"></p>
+  <dl class="info-meta">
+    <div><dt>YEAR</dt><dd id="iYear"></dd></div>
+    <div><dt>TOOLS</dt><dd id="iTools"></dd></div>
+    <div><dt>IN</dt><dd id="iStart"></dd></div>
+  </dl>
+  <div class="info-actions">
+    <button class="btn btn--main" id="btnPlay"><i class="tri"></i><span>PLAY</span><em id="iPlayAt"></em></button>
+    <button class="btn" id="btnFull"><span>FULL</span><em>最初から</em></button>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="outro" class="layer">
+  <p class="outro-kicker">ABOUT</p>
+  <h2 class="outro-title" data-split>MIRA MUSIC</h2>
+  <p class="outro-text" id="aboutText"></p>
+  <ul class="outro-links" id="aboutLinks"></ul>
+  <button class="btn" data-go="0">BACK TO TOP ↑</button>
+</section>
+
+<!-- 進行レール -->
+<aside id="rail" aria-label="作品の位置"></aside>
+
+<!-- 下部HUD -->
+<footer class="hud-bottom">
+  <div class="readout"><span id="roZ">Z 000.0</span><span id="roV">VEL 0.00</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+  <div class="hint">SCROLL · ↑↓ · CLICK</div>
+</footer>
+
+<!-- INDEX（一覧） -->
+<div id="index" aria-hidden="true">
+  <div class="ix-head"><h2>INDEX</h2><button id="ixClose">CLOSE ✕</button></div>
+  <div class="ix-grid" id="ixGrid"></div>
+</div>
+
+<!-- シアター（再生） -->
+<div id="theater" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="th-bg"></div>
+  <div class="th-top">
+    <span class="th-num" id="thNum"></span>
+    <span class="th-title" id="thTitle"></span>
+    <button class="th-close" id="thClose">CLOSE ✕</button>
+  </div>
+  <div class="th-stage" id="stage"></div>
+  <div class="th-bar">
+    <button class="btn btn--s" id="thPrev">← PREV</button>
+    <button class="btn btn--s btn--main" id="thHi"><i class="tri"></i><span>HIGHLIGHT</span><em id="thHiAt"></em></button>
+    <button class="btn btn--s" id="thFull"><span>FULL</span><em>最初から</em></button>
+    <span class="th-time" id="thTime">0:00</span>
+    <button class="btn btn--s" id="thCopy" hidden>この秒数をコピー</button>
+    <a class="btn btn--s" id="thLink" target="_blank" rel="noopener">OPEN ↗</a>
+    <button class="btn btn--s" id="thNext">NEXT →</button>
+  </div>
+</div>
+
+<div id="cursor" aria-hidden="true"><i></i><span></span></div>
+
+<script src="js/works.js?v=23"></script>
+<script src="js/works-list.js?v=23"></script>
+<script type="module" src="js/main.js?v=23"></script>
+</body>
+</html>

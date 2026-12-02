@@ -26,7 +26,6 @@ function tamePlayer(pl, vol) {
   for (const m of ['captions', 'cc']) { try { pl.unloadModule(m); } catch (e) {} }
   try { pl.setOption('captions', 'track', {}); } catch (e) {}
 }
-const ADMIN = new URLSearchParams(location.search).has('admin');
 const FORCE_HQ = new URLSearchParams(location.search).has('hq');
 const PALETTE = ['#3d7bff', '#7fe7ff', '#ff4fa3', '#8b6bff', '#4fffc1'];
 const PAIR2 = ['#7fe7ff', '#8b6bff', '#ffb86b', '#ff4fa3', '#3d7bff'];   // グラデーションの相手色
@@ -213,7 +212,6 @@ void main(){ vec2 c = vUv - .5; float r = length(c);
   for (int i = 0; i < 6; i++) { float f = float(i) / 5.; vec2 uv = vUv - c * blur * f;
     col += vec3(texture2D(tDiffuse, uv + c * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca).b); }
   col /= 6.;
-  col += vec3(.35, .55, 1.) * uPulse * .025 * smoothstep(.75, 0., r);
   col *= (1. - .3 * smoothstep(.3, .85, r)) * .84;
   gl_FragColor = vec4(col, 1.); }`;
 const INST_VS = `attribute vec3 aCA, aCB; attribute float aOp; varying vec3 vA, vB; varying vec2 vUv; varying float vG, vO;
@@ -463,7 +461,7 @@ function fireShock(p) {
   shock.position.copy(p.base); shock.quaternion.copy(p.baseQ); shock.material.uniforms.uA.value.set(accentOf(p.w)); shock.material.uniforms.uB.value.set(accent2Of(p.w)); shock.userData.t = 0;
 }
 function setFocus(fi) {
-  if (S.ready) { S.pulse = 1; const wp = $('#wipe'); wp.classList.remove('go'); void wp.offsetWidth; wp.classList.add('go'); }
+  if (S.ready) S.pulse = 1;
   S.focus = fi; S.focusSince = performance.now();
   const type = fi === 0 ? 'hero' : fi === N + 1 ? 'outro' : 'work';
   document.body.dataset.station = type;
@@ -471,6 +469,8 @@ function setFocus(fi) {
   outro.classList.toggle('is-on', type === 'outro' && S.ready);
   info.classList.toggle('is-on', type === 'work' && S.ready);
   $$('button', rail).forEach((b, k) => b.classList.toggle('is-on', k === fi));
+  updateStepper(true);
+  stepper.classList.remove('bump'); void stepper.offsetWidth; stepper.classList.add('bump');
   if (type !== 'work') { setMarquee(type === 'hero' ? 'MIRA MUSIC — MUSIC VIDEO & AI CREATIVE WORKS' : 'THANK YOU FOR WATCHING — MIRA MUSIC'); setTheme(PALETTE[0], PAIR2[3]); return; }
   const w = S.list[fi - 1], p = panels[fi - 1];
   setTheme(accentOf(w), accent2Of(w)); fireShock(p);
@@ -488,8 +488,29 @@ function setFocus(fi) {
   $('#btnFull').style.display = (playable && (w.startAt || 0) > 0) ? '' : 'none';
   setMarquee(`${w.title}${w.sub ? ' — ' + w.sub : ''}`);
 }
+/* 進む・戻る・一覧のバー */
+let spKey = '';
+function updateStepper(force) {
+  const peek = +(stepper?.dataset.peek || 0), f = S.focus, k = clamp(f + peek, 0, N + 1);
+  const label = k === 0 ? 'MIRA MUSIC' : k === N + 1 ? 'ABOUT' : (S.list[k - 1]?.title || '');
+  const num = k === 0 ? 'TOP' : k === N + 1 ? 'END' : pad2(k);
+  const key = num + '|' + label + '|' + peek;
+  if (key === spKey && !force) return; spKey = key;
+  $('#spNum').textContent = num; $('#spTotal').textContent = pad2(N);
+  const t = $('#spTitle'); t.textContent = (peek > 0 ? 'NEXT  ' : peek < 0 ? 'PREV  ' : '') + label;
+  t.classList.remove('is-in'); void t.offsetWidth; t.classList.add('is-in');
+  $('#spPrev').disabled = f <= 0; $('#spNext').disabled = f >= N + 1;
+  stepper.classList.toggle('is-peek', !!peek);
+}
 function goTo(k) { if (k === 'end') k = N + 1; S.anchor = S.target = clamp(Math.round(+k), 0, N + 1); }
-function toggleIndex(on) { S.index = on; $('#index').classList.toggle('is-open', on); $('#index').setAttribute('aria-hidden', String(!on)); }
+function toggleIndex(on) {
+  S.index = on; $('#index').classList.toggle('is-open', on); $('#index').setAttribute('aria-hidden', String(!on));
+  document.body.classList.toggle('index-open', on);
+  if (on) {
+    $$('.ix-card').forEach((c, i) => c.classList.toggle('is-current', i === S.focus - 1));
+    const cur = $('.ix-card.is-current'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+  }
+}
 
 /* ------------------------------------------------------------------ theater */
 let ytAPI = null, ytPlayer = null, thVideo = null, thWork = null, thIdx = -1, thTimer = 0, coverT = 0;
@@ -518,13 +539,12 @@ function openTheater(i, fromStart = false) {
   const w = S.list[i]; if (!w) return;
   const pv = panels[i]?.video, cont = (!fromStart && pv && panels[i].isMain && HV.i === i) ? pv.currentTime : null;
   panels.forEach(stopPreview); stopHover();
-  thWork = w; thIdx = i; S.theater = true; clearStage();
+  thWork = w; thIdx = i; S.theater = true; clearStage(); document.body.classList.add('theater-open');
   const th = $('#theater'), stage = $('#stage'), st = fromStart ? 0 : (cont ?? (w.startAt || 0));
   document.documentElement.style.setProperty('--accent', accentOf(w));
   stage.dataset.o = isPortrait(w) ? 'portrait' : 'landscape';
   $('#thNum').textContent = `${pad2(i + 1)} / ${pad2(N)}`; $('#thTitle').textContent = `${w.title || ''}${w.sub ? ' — ' + w.sub : ''}`;
   $('#thHiAt').textContent = fmt(w.startAt || 0) + '〜'; $('#thHi').style.display = (w.startAt || 0) > 0 ? '' : 'none';
-  $('#thCopy').hidden = !ADMIN;
   const link = w.link || (w.source?.type === 'youtube' ? `https://www.youtube.com/watch?v=${w.source.id}` : '');
   $('#thLink').style.display = link ? '' : 'none'; if (link) $('#thLink').href = link;
   $('#thLink').textContent = w.source?.type === 'youtube' ? 'YOUTUBE ↗' : 'OPEN ↗';
@@ -561,13 +581,12 @@ function openTheater(i, fromStart = false) {
     thVideo.addEventListener('loadedmetadata', () => { thVideo.currentTime = st; thVideo.play().catch(() => {}); }, { once: true });
     stage.appendChild(thVideo);
   }
-  thTimer = setInterval(() => { const t = thNow(); $('#thTime').textContent = ADMIN ? `${fmt(t)} (${t.toFixed(1)}s)` : fmt(t); }, 200);
+  thTimer = setInterval(() => { $('#thTime').textContent = fmt(thNow()); }, 200);
   th.classList.add('is-open'); th.setAttribute('aria-hidden', 'false');
-  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   goTo(i + 1);
 }
 function closeTheater() {
-  if (!S.theater) return; S.theater = false;
+  if (!S.theater) return; S.theater = false; document.body.classList.remove('theater-open');
   $('#theater').classList.remove('is-open'); $('#theater').setAttribute('aria-hidden', 'true');
   setTimeout(() => { if (!S.theater) clearStage(); }, 400);
   S.focusSince = performance.now();
@@ -678,15 +697,32 @@ addEventListener('pointermove', e => {
   cursor.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
   cursor.classList.toggle('is-link', !!e.target.closest('button,a'));
 });
-canvas.addEventListener('click', () => {
+function pickAt(x, y) {
+  if (!camera) return -1;
+  const v = new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight * 2 - 1));
+  raycaster.setFromCamera(v, camera);
+  const hits = raycaster.intersectObjects(panels.filter(p => p.group.visible && p.mesh.material.uniforms.uAlpha.value > 0.3).map(p => p.mesh), false);
+  return hits.length ? hits[0].object.userData.i : -1;
+}
+canvas.addEventListener('click', e => {
   if (blocked() || (tStart && tStart.moved)) return;
-  if (S.hover >= 0) { if (S.hover === S.focus - 1 && Math.abs(S.s - S.focus) < 0.3) openTheater(S.hover); else goTo(S.hover + 1); }
+  const hit = pickAt(e.clientX, e.clientY);
+  if (hit >= 0) { if (hit === S.focus - 1 && Math.abs(S.s - S.focus) < 0.45) openTheater(hit); else goTo(hit + 1); }
   else if (S.focus === 0) goTo(1);
 });
 
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); toggleIndex(false); goTo(g.dataset.go); } });
 $('#ldEnter').addEventListener('click', () => { if (!S.ready) enter(); });
 $('#btnIndex').addEventListener('click', () => toggleIndex(!S.index));
+$('#spPrev').addEventListener('click', () => { if (!blocked()) goTo(S.anchor - 1); });
+$('#spNext').addEventListener('click', () => { if (!blocked()) goTo(S.anchor + 1); });
+$('#spList').addEventListener('click', () => toggleIndex(true));
+const stepper = $('#stepper');
+['spPrev', 'spNext'].forEach(id => {
+  const b = $('#' + id), dir = id === 'spNext' ? 1 : -1;
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { stepper.dataset.peek = dir; updateStepper(true); } });
+  b.addEventListener('pointerleave', () => { delete stepper.dataset.peek; updateStepper(true); });
+});
 $('#ixClose').addEventListener('click', () => toggleIndex(false));
 $('#btnPlay').addEventListener('click', () => openTheater(S.focus - 1));
 $('#btnFull').addEventListener('click', () => openTheater(S.focus - 1, true));
@@ -696,17 +732,12 @@ $('#thHi').addEventListener('click', () => thSeek(thWork?.startAt || 0));
 $('#thFull').addEventListener('click', () => thSeek(0));
 $('#thPrev').addEventListener('click', () => openTheater(thIdx - 1));
 $('#thNext').addEventListener('click', () => openTheater(thIdx + 1));
-$('#thCopy').addEventListener('click', () => {
-  const txt = `startAt: ${thNow().toFixed(1)},`; navigator.clipboard?.writeText(txt);
-  $('#thCopy').textContent = 'コピー: ' + txt; setTimeout(() => $('#thCopy').textContent = 'この秒数をコピー', 1800);
-});
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return; const f = b.dataset.filter;
   const list = ALL.filter(w => f === 'all' || w.category === f || (w.orientation || 'landscape') === f);
   if (!list.length) return;
   $$('.chip').forEach(c => c.classList.toggle('is-on', c === b));
   S.list = list; S.anchor = S.target = 1; if (GL_OK) build(); else { N = list.length; buildIndex(); }
-  const fl = $('#flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
 });
 
 let rzT = 0;
@@ -725,6 +756,7 @@ const dummy = new THREE.Object3D(), qT = new THREE.Quaternion(), eT = new THREE.
 let last = performance.now(), hudT = 0; const perf = { n: 0, t: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!S.ready && document.body.classList.contains('intro')) { last = now; return; }   // オープニング中は3Dを描かない
   const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
   const prev = S.s; S.s = damp(S.s, S.target, 4.2, dt); S.vel = damp(S.vel, (S.s - prev) / Math.max(dt, 1e-4), 9, dt);
   S.pmx = damp(S.pmx, S.mx, 3, dt); S.pmy = damp(S.pmy, S.my, 3, dt);
@@ -808,20 +840,152 @@ function frame(now) {
   }
   if (composer) {
     fxPass.uniforms.uVel.value = Math.min(av, 2.2); fxPass.uniforms.uPulse.value = S.pulse; fxPass.uniforms.uTime.value = t;
-    bloom.strength = 0.18 + S.pulse * 0.12 + Math.min(av, 2) * 0.08; composer.render();
+    bloom.strength = 0.18 + Math.min(av, 2) * 0.08; composer.render();
   } else renderer.render(scene, camera);
 
   if (now - hudT > 80) {
     hudT = now;
+    $('#spBar').style.transform = `scaleX(${clamp(S.s / (N + 1), 0, 1).toFixed(4)})`;
     $('#roZ').textContent = 'Z ' + (adv).toFixed(1).padStart(6, '0'); $('#roV').textContent = 'VEL ' + av.toFixed(2);
     $('#marquee').style.transform = ''; $('#marquee').parentElement.style.transform = `skewX(${clamp(-S.vel * 9, -24, 24)}deg)`;
   }
 }
 
+/* ------------------------------------------------------------------ intro（PCのみ）
+   ENTER のあと、作品のサムネとループ映像が画面いっぱいに現れ、左から順に粒子になって消えていく。
+   粒子は半分の解像度のバッファに足し込んで描く（数万粒でも軽い）。クリック・スクロール・キーで飛ばせる。 */
+const introOK = () => GL_OK && !REDUCED && innerWidth >= 900 && matchMedia('(hover:hover) and (pointer:fine)').matches;
+function runIntro() {
+  return new Promise(done => {
+    const W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio, 1.5);
+    const wrap = document.createElement('div'); wrap.id = 'intro';
+    const cT = document.createElement('canvas'), cP = document.createElement('canvas');
+    cT.width = W * dpr; cT.height = H * dpr; const PW = cP.width = Math.ceil(W / 2), PH = cP.height = Math.ceil(H / 2);
+    wrap.append(cT, cP); document.body.appendChild(wrap);
+    const gT = cT.getContext('2d'); gT.scale(dpr, dpr);
+    const gP = cP.getContext('2d'), buf = new Uint8ClampedArray(PW * PH * 4), img = gP.createImageData(PW, PH), ob = img.data;
+
+    // 並べる作品（ばらばらに混ぜる）と、配置（少しずらした格子）
+    const pool = ALL.filter(w => w.thumb || w.preview).sort(() => Math.random() - .5), tiles = [];
+    let pick = 0;
+    // 奥の層（小さく暗い）と手前の層（大きい）の2層
+    [{ cols: W > 1500 ? 13 : 11, rows: 8, s0: .5, s1: .35, a: .5, skip: .2 }, { cols: W > 1500 ? 9 : 8, rows: 6, s0: .8, s1: .5, a: .95, skip: .1 }].forEach((L, li) => {
+      const cw = W / L.cols, ch = H / L.rows;
+      for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+        if (Math.random() < L.skip) continue;
+        const w = pool[pick++ % pool.length]; if (!w) continue;
+        const port = isPortrait(w), sc = L.s0 + Math.random() * L.s1;
+        let tw = cw * sc * (port ? .56 : 1.05), th = port ? tw * 16 / 9 : tw * 9 / 16;
+        if (th > ch * 1.25) { th = ch * 1.25; tw = port ? th * 9 / 16 : th * 16 / 9; }
+        const x = c * cw + (cw - tw) / 2 + (Math.random() - .5) * cw * .5, y = r * ch + (ch - th) / 2 + (Math.random() - .5) * ch * .5;
+        tiles.push({ w, x, y, tw, th, layer: li, alpha: L.a, t0: .05 + Math.random() * 1.35 + li * .15, td: 1.75 + (x + tw / 2) / W * 1.45 + Math.random() * .25,
+          col: accentOf(w), img: null, vid: null, spawned: 0, pix: null, pc: 0, pr: 0 });
+      }
+    });
+    // 画像と、手前の数枚はループ映像も
+    tiles.forEach((t, i) => {
+      const im = new Image(); im.src = t.w.thumb || ''; t.img = im;
+      if (t.layer === 1 && i % 3 === 0 && t.w.preview) { const v = document.createElement('video'); v.src = t.w.preview; v.muted = true; v.loop = true; v.playsInline = true; v.play().catch(() => {}); t.vid = v; }
+    });
+
+    // 粒子
+    const MAX = 110000, px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX),
+      age = new Float32Array(MAX), life = new Float32Array(MAX), pr = new Uint8Array(MAX), pg = new Uint8Array(MAX), pb = new Uint8Array(MAX);
+    let np = 0;
+    const STEP = 3, SWEEP = .55;
+    const off = document.createElement('canvas'), og = off.getContext('2d', { willReadFrequently: true });
+    function sample(t) {
+      t.pc = Math.max(1, Math.round(t.tw / 2 / STEP)); t.pr = Math.max(1, Math.round(t.th / 2 / STEP));
+      off.width = t.pc; off.height = t.pr;
+      try { og.drawImage(t.vid && t.vid.readyState >= 2 ? t.vid : t.img, 0, 0, t.pc, t.pr); t.pix = og.getImageData(0, 0, t.pc, t.pr).data; } catch (e) { t.pix = null; }
+    }
+    function spawnCols(t, upto) {
+      for (; t.spawned < upto; t.spawned++) {
+        const c = t.spawned;
+        for (let r = 0; r < t.pr; r++) {
+          if (np >= MAX) return;
+          const o = (r * t.pc + c) * 4, P = t.pix;
+          let R = P ? P[o] : 120, G = P ? P[o + 1] : 160, B = P ? P[o + 2] : 255;
+          const lum = (R + G + B) / 3; if (lum < 18 && Math.random() < .7) continue;
+          const i = np++;
+          px[i] = t.x / 2 + c * STEP + Math.random() * STEP; py[i] = t.y / 2 + r * STEP + Math.random() * STEP;
+          const a = -Math.PI / 2 + (Math.random() - .3) * 1.3, sp = 14 + Math.random() * 46;
+          vx[i] = Math.cos(a) * sp * .6 + 18 + Math.random() * 22; vy[i] = Math.sin(a) * sp;
+          age[i] = 0; life[i] = .9 + Math.random() * 1.5;
+          pr[i] = Math.min(255, R * 1.15 + 10); pg[i] = Math.min(255, G * 1.15 + 10); pb[i] = Math.min(255, B * 1.2 + 16);
+        }
+      }
+    }
+
+    let t0 = performance.now(), last = t0, raf = 0, ending = false, revealed = false, finished = false;
+    const END = 4.9, REVEAL = 3.9;
+    function finish() {
+      if (finished) return; finished = true; cancelAnimationFrame(raf);
+      wrap.classList.add('is-out'); tiles.forEach(t => { if (t.vid) { t.vid.pause(); t.vid.removeAttribute('src'); t.vid.load(); } });
+      removeEventListener('wheel', skip); removeEventListener('keydown', skip); wrap.removeEventListener('click', skip);
+      setTimeout(() => wrap.remove(), 900); done();
+    }
+    function skip() { if (ending) return; ending = true; const now = performance.now(); if ((now - t0) / 1000 < REVEAL) t0 = now - REVEAL * 1000; }
+    addEventListener('wheel', skip, { passive: true }); addEventListener('keydown', skip); wrap.addEventListener('click', skip);
+
+    function step(now) {
+      raf = requestAnimationFrame(step);
+      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      // タイル
+      gT.clearRect(0, 0, W, H);
+      for (const tl of tiles) {
+        const a = clamp((t - tl.t0) / .5, 0, 1); if (a <= 0) continue;
+        const e = 1 - Math.pow(1 - a, 3), drift = t * (tl.layer ? 7 : 3);
+        if (t >= tl.td && !tl.pix) sample(tl);
+        let cut = 0;
+        if (t >= tl.td) { const k = clamp((t - tl.td) / SWEEP, 0, 1); cut = k; spawnCols(tl, Math.ceil(k * tl.pc)); }
+        if (cut >= 1) continue;
+        const s = .86 + .14 * e, w = tl.tw * s, h = tl.th * s, x = tl.x + (tl.tw - w) / 2, y = tl.y + (tl.th - h) / 2 - drift;
+        const src = tl.vid && tl.vid.readyState >= 2 ? tl.vid : tl.img;
+        gT.save(); gT.globalAlpha = e * tl.alpha;
+        gT.beginPath(); gT.rect(x + w * cut, y - 2, w * (1 - cut) + 2, h + 4); gT.clip();
+        try { if (tl.img.complete) gT.drawImage(tl.img, x, y, w, h); if (src !== tl.img) gT.drawImage(src, x, y, w, h); } catch (er) {}
+        gT.strokeStyle = tl.col; gT.globalAlpha = e * .55 * tl.alpha; gT.lineWidth = 1; gT.strokeRect(x + .5, y + .5, w - 1, h - 1);
+        if (cut > 0) { gT.globalAlpha = .55; gT.fillStyle = tl.col; gT.fillRect(x + w * cut - 1, y, 2, h); }
+        gT.restore();
+      }
+      // 粒子（残像を少し残して描く）
+      for (let i = 0; i < buf.length; i += 4) { buf[i] = buf[i] * .8; buf[i + 1] = buf[i + 1] * .8; buf[i + 2] = buf[i + 2] * .8; }
+      let alive = 0;
+      for (let i = 0; i < np; i++) {
+        if (age[i] >= life[i]) continue; alive++;
+        age[i] += dt;
+        vx[i] += Math.sin(py[i] * .045 + t * 1.7) * 26 * dt; vy[i] += (Math.cos(px[i] * .04 - t * 1.3) * 18 - 10) * dt;
+        vx[i] *= .992; vy[i] *= .992; px[i] += vx[i] * dt; py[i] += vy[i] * dt;
+        const X = px[i] | 0, Y = py[i] | 0; if (X < 0 || Y < 0 || X >= PW || Y >= PH) { age[i] = life[i]; continue; }
+        const k = 1 - age[i] / life[i], a = k * k * 1.35, o = (Y * PW + X) * 4;
+        buf[o] += pr[i] * a; buf[o + 1] += pg[i] * a; buf[o + 2] += pb[i] * a;
+        if (X + 1 < PW) { buf[o + 4] += pr[i] * a * .45; buf[o + 5] += pg[i] * a * .45; buf[o + 6] += pb[i] * a * .45; }
+      }
+      // 明るさをそのまま不透明度にして重ねる（暗いところは透けて、後ろの3Dが見える）
+      for (let i = 0; i < buf.length; i += 4) {
+        const r = buf[i], g = buf[i + 1], b = buf[i + 2], m = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        if (m < 3) { ob[i + 3] = 0; continue; }
+        const q = 255 / m; ob[i] = r * q; ob[i + 1] = g * q; ob[i + 2] = b * q; ob[i + 3] = m;
+      }
+      gP.putImageData(img, 0, 0);
+      if (!revealed && t > REVEAL) { revealed = true; wrap.classList.add('is-reveal'); enterReady(); }
+      if (t > END || (t > 3.4 && alive === 0 && tiles.every(tl => tl.spawned >= tl.pc && tl.pix))) finish();
+    }
+    raf = requestAnimationFrame(step);
+  });
+}
+
 /* ------------------------------------------------------------------ boot */
-function enter() {
+let entered = false;
+function enterReady() {
+  if (entered) return; entered = true;
   S.ready = true; document.body.classList.add('ready'); S.focus = -1;
   if (!GL_OK) { setFocus(0); toggleIndex(true); }
+}
+function enter() {
+  if (introOK()) { document.body.classList.add('intro'); $('#loader').classList.add('is-gone'); runIntro().then(() => { enterReady(); document.body.classList.remove('intro'); }); }
+  else enterReady();
 }
 async function boot() {
   $$('[data-split]').forEach(splitChars);

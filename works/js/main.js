@@ -523,6 +523,7 @@ function toggleIndex(on) {
 }
 
 /* ------------------------------------------------------------------ theater */
+let autoVid = null;   // 自動再生では同じ video を使い回す（スマホは、新しい video だと音付きの自動再生が止められるため）
 let ytAPI = null, ytPlayer = null, thVideo = null, thWork = null, thIdx = -1, thTimer = 0, coverT = 0;
 function loadYT() {
   if (ytAPI) return ytAPI;
@@ -537,7 +538,8 @@ function clearStage() {
   clearInterval(thTimer);
   try { ytPlayer?.destroy(); } catch (e) {}
   ytPlayer = null;
-  if (thVideo) { thVideo.pause(); thVideo.removeAttribute('src'); thVideo.load(); thVideo = null; }
+  if (thVideo && thVideo === autoVid && S.auto) { thVideo.pause(); thVideo = null; }
+  else if (thVideo) { thVideo.pause(); thVideo.removeAttribute('src'); thVideo.load(); if (thVideo === autoVid) autoVid = null; thVideo = null; }
   $('#stage').innerHTML = '';
 }
 const thNow = () => ytPlayer?.getCurrentTime ? ytPlayer.getCurrentTime() : thVideo ? thVideo.currentTime : 0;
@@ -561,8 +563,9 @@ function openTheater(i, fromStart = false) {
   $('#thPrev').disabled = i <= 0; $('#thNext').disabled = i >= N - 1;
   const playable = !!w.source && !w.placeholder;
   ['#thHi', '#thFull'].forEach(q => $(q).disabled = !playable);
+  $('#thAuto').hidden = !S.auto;
   if (!playable) {
-    stage.innerHTML = '<div class="th-empty">COMING SOON</div>';
+    stage.innerHTML = '<div class="th-empty">COMING SOON</div>'; if (S.auto) setTimeout(() => { if (S.auto && thIdx === i) autoNext(); }, 1200);
   } else if (w.source.type === 'youtube') {
     const holder = document.createElement('div'); stage.appendChild(holder);
     const cover = document.createElement('button'); cover.className = 'th-cover'; cover.innerHTML = '<i class="tri"></i><span>PLAY</span>';
@@ -580,14 +583,16 @@ function openTheater(i, fromStart = false) {
           onStateChange: e => {
             clearTimeout(coverT);
             if (e.data === 1) { tamePlayer(e.target, volOf(w)); cover.classList.remove('is-on'); }
-            else if (e.data === 0) { cover.dataset.ended = '1'; cover.classList.add('is-on'); }           // 終了 → おすすめの上に自前のカバー
+            else if (e.data === 0) { if (S.auto) return autoNext(); cover.dataset.ended = '1'; cover.classList.add('is-on'); }           // 終了 → おすすめの上に自前のカバー
             else if (e.data === 2) coverT = setTimeout(() => { cover.dataset.ended = ''; cover.classList.add('is-on'); }, 300);   // 一時停止 → 同上
           },
         },
       });
     });
   } else {
-    thVideo = document.createElement('video'); thVideo.src = media(w.source.src); thVideo.controls = true; thVideo.playsInline = true; thVideo.autoplay = true; thVideo.volume = volOf(w) / 100;
+    thVideo = (S.auto && autoVid) || document.createElement('video'); if (S.auto) autoVid = thVideo;
+    thVideo.onended = () => { if (S.auto && thVideo) autoNext(); };
+    thVideo.src = media(w.source.src); thVideo.controls = true; thVideo.playsInline = true; thVideo.autoplay = true; thVideo.volume = volOf(w) / 100;
     thVideo.addEventListener('loadedmetadata', () => { thVideo.currentTime = st; thVideo.play().catch(() => {}); }, { once: true });
     stage.appendChild(thVideo);
   }
@@ -596,12 +601,19 @@ function openTheater(i, fromStart = false) {
   goTo(i + 1);
 }
 function closeTheater() {
-  if (!S.theater) return; S.theater = false; document.body.classList.remove('theater-open');
+  if (!S.theater) return; S.theater = false; stopAuto(); document.body.classList.remove('theater-open');
   $('#theater').classList.remove('is-open'); $('#theater').setAttribute('aria-hidden', 'true');
   setTimeout(() => { if (!S.theater) clearStage(); }, 400);
   S.focusSince = performance.now();
   if (S.focus > 0 && S.focus <= N) document.documentElement.style.setProperty('--accent', accentOf(S.list[S.focus - 1]));
 }
+
+/* 自動再生: 今の作品（最初の画面なら1曲目）から、全曲を順に全画面で流す。閉じるか AUTO を押すと止まる */
+function startAuto() { S.auto = true; document.body.classList.add('auto'); openTheater(clamp(S.focus - 1, 0, N - 1), true); }
+function stopAuto() { if (!S.auto) return; S.auto = false; document.body.classList.remove('auto'); $('#thAuto').hidden = true; if (autoVid && autoVid !== thVideo) { autoVid.removeAttribute('src'); autoVid.load(); } autoVid = null; }
+function autoNext() { if (thIdx < N - 1) openTheater(thIdx + 1, true); else stopAuto(); }
+$('#btnAuto').addEventListener('click', startAuto);
+$('#thAuto').addEventListener('click', stopAuto);
 
 /* ------------------------------------------------------------------ hover play
    手前のパネルにカーソルを当てると、その場で startAt から再生する。

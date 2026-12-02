@@ -399,3 +399,33 @@ body.intro #cursor{display:none}
 @media (max-aspect-ratio:21/20),(max-width:760px){
   #info,#info.flip{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 }
+
+/* ===== v11: 最初の画面 — スクロールの案内・自動再生ボタン・少し暗く濃く ===== */
+.fx-vignette::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity 1s var(--ease);
+  background:radial-gradient(90% 80% at 50% 45%,rgba(5,8,34,.34),rgba(2,3,16,.62))}
+body[data-station=hero] .fx-vignette::after{opacity:1}
+#hero{padding-bottom:20vh}
+.hero-cta{margin-top:clamp(18px,3.2vh,34px);opacity:0;transform:translateY(14px);transition:opacity .8s .9s,transform .9s var(--ease) .9s}
+#hero.is-on .hero-cta{opacity:1;transform:none}
+#btnAuto{padding:16px 28px;box-shadow:0 0 44px -8px var(--accent)}
+.hero-scroll{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 132px);transform:translateX(-50%);
+  display:flex;align-items:center;gap:16px;color:#fff;opacity:0;transition:opacity .8s 1.2s}
+#hero.is-on .hero-scroll{opacity:1}
+.hs-mouse{position:relative;width:24px;height:38px;border:2px solid rgba(255,255,255,.85);border-radius:14px;flex:none}
+.hs-mouse i{position:absolute;left:50%;top:7px;width:3px;height:8px;margin-left:-1.5px;border-radius:2px;background:var(--cyan);animation:hsWheel 1.6s var(--ease) infinite}
+@keyframes hsWheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:0}}
+.hs-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;text-shadow:0 0 16px rgba(4,6,15,.9)}
+.hs-txt b{font:700 13px/1 var(--f-disp);letter-spacing:.32em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hs-txt em{font:500 14px/1 var(--f-jp);font-style:normal;letter-spacing:.08em}
+.hs-arrows{display:flex;flex-direction:column;gap:1px;flex:none}
+.hs-arrows i{width:10px;height:10px;border-right:2px solid var(--cyan);border-bottom:2px solid var(--cyan);transform:rotate(45deg);animation:hsArrow 1.6s infinite}
+.hs-arrows i:nth-child(2){animation-delay:.18s}.hs-arrows i:nth-child(3){animation-delay:.36s}
+@keyframes hsArrow{0%,100%{opacity:.15}40%{opacity:1}}
+.th-auto{border-color:var(--cyan);color:var(--cyan)}
+@media (max-aspect-ratio:21/20),(max-width:760px){
+  .hero-scroll{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+  .hs-txt em{font-size:13px}
+}
+.hero-scroll{white-space:nowrap}
+@media (hover:none){.hs-mouse{display:none}.hs-txt b{font-size:0}.hs-txt b::after{content:"SWIPE";font-size:13px}}
+@media (prefers-reduced-motion:reduce){.hs-mouse i,.hs-arrows i{animation:none}}

@@ -846,21 +846,20 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "PART 25",
+  "title": "会いたい！",
   "sub": "",
   "category": "mv",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "tools": [],
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w22.mp4"
+   "src": "assets/video/w34.mp4"
   },
-  "preview": "assets/video/w22_loop.mp4",
-  "thumb": "assets/video/w22.jpg?t=66.9",
+  "preview": "assets/video/w34_loop.mp4",
+  "thumb": "assets/video/w34.jpg?t=0.8",
   "startAt": 0.0,
-  "duration": 114,
-  "_file": "Part25.mp4",
-  "_tempTitle": true
+  "duration": 76,
+  "_file": "aitai_MV_v04.mp4"
  }
 ];

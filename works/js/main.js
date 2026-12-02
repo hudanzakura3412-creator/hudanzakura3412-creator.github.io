@@ -509,8 +509,8 @@ function setFocus(fi) {
   $('#iStart').textContent = fmt(w.startAt || 0);
   const playable = !!w.source && !w.placeholder;
   $('#btnPlay').disabled = !playable; $('#btnFull').disabled = !playable;
-  $('#btnPlay span').textContent = playable ? 'PLAY' : 'COMING SOON'; $('#iPlayAt').textContent = playable ? fmt(w.startAt || 0) + '〜' : '';
-  $('#btnFull').style.display = (playable && (w.startAt || 0) > 0) ? '' : 'none';
+  $('#btnPlay span').textContent = playable ? 'PLAY' : 'COMING SOON'; $('#iPlayAt').textContent = playable ? '最初から' : '';
+  $('#btnFull').style.display = 'none';   // PLAY が最初からの再生になったので不要
   setMarquee(`${w.title}${w.sub ? ' — ' + w.sub : ''}`);
 }
 /* 進む・戻る・一覧のバー */
@@ -567,7 +567,7 @@ function openTheater(i, fromStart = false) {
   const pv = panels[i]?.video, cont = (!fromStart && pv && panels[i].isMain && (HV.i === i || TOUCH)) ? pv.currentTime : null;
   panels.forEach(stopPreview); stopHover();
   thWork = w; thIdx = i; S.theater = true; clearStage(); document.body.classList.add('theater-open');
-  const th = $('#theater'), stage = $('#stage'), st = fromStart ? 0 : (cont ?? (w.startAt || 0));
+  const th = $('#theater'), stage = $('#stage'), st = 0;   // 全画面は必ず最初から（見どころへは HIGHLIGHT ボタンで飛ぶ）
   document.documentElement.style.setProperty('--accent', accentOf(w));
   stage.dataset.o = isPortrait(w) ? 'portrait' : 'landscape';
   $('#thNum').textContent = `${pad2(i + 1)} / ${pad2(N)}`; $('#thTitle').textContent = `${w.title || ''}${w.sub ? ' — ' + w.sub : ''}`;

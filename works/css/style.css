@@ -438,3 +438,6 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
   .hero-cta{right:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 150px)}
   #btnAuto{padding:11px 16px}
 }
+
+/* v14: 自動再生していないときは AUTO の表示を隠す */
+#thAuto[hidden]{display:none}

@@ -378,3 +378,18 @@ body.intro #cursor{display:none}
   .th-close{order:-1;flex:0 0 auto;margin-right:100%;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:99px;
     background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
 }
+
+/* ===== v08: スマホで黒い四角が一瞬出る対策 =====
+   画面より大きい層を「合成モード付き」で動かし続けると、スマホでは描画が分割されて黒い四角が一瞬見えることがある。
+   スマホでは、動くざらつき・合成モード・背景ぼかしをやめる。 */
+.ix-card:not([data-o=portrait]) .ix-bg{display:none}
+@media (hover:none),(max-width:760px){
+  .fx-grain{display:none}
+  .fx-aura{mix-blend-mode:normal;opacity:.1}
+  #index{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,6,15,.97)}
+  .th-bg{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(3,4,10,.97)}
+  #stepper{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,12,30,.9)}
+  #info::before{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .ix-bg{filter:none;transform:none;opacity:.3}
+  #hoverStage{display:none}
+}

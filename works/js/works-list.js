@@ -20,41 +20,6 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "走れ！",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w01.mp4"
-  },
-  "preview": "assets/video/w01_loop.mp4",
-  "thumb": "assets/video/w01.jpg?t=131",
-  "startAt": 0.0,
-  "duration": 132,
-  "_file": "260720_0004_video_edit_8959_2.mp4"
- },
- {
-  "title": "PART 01",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w07.mp4"
-  },
-  "preview": "assets/video/w07_loop.mp4",
-  "thumb": "assets/video/w07.jpg?t=1.6",
-  "startAt": 0.0,
-  "duration": 64,
-  "_file": "Part 1.mov",
-  "_tempTitle": true
- },
- {
   "title": "ONESTEP",
   "sub": "",
   "category": "mv",
@@ -70,59 +35,6 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 100,
   "_file": "30FPS.mp4"
- },
- {
-  "title": "PART 02",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w08.mp4"
-  },
-  "preview": "assets/video/w08_loop.mp4",
-  "thumb": "assets/video/w08.jpg",
-  "startAt": 0.0,
-  "duration": 114,
-  "_file": "Part 2.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "蒼に溶けてく",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w03.mp4"
-  },
-  "preview": "assets/video/w03_loop.mp4",
-  "thumb": "assets/video/w03.jpg?t=0",
-  "startAt": 0.0,
-  "duration": 98,
-  "_file": "3人.mp4"
- },
- {
-  "title": "PART 03",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w09.mp4"
-  },
-  "preview": "assets/video/w09_loop.mp4",
-  "thumb": "assets/video/w09.jpg?t=0.9",
-  "startAt": 0.0,
-  "duration": 53,
-  "_file": "Part 3.mp4",
-  "_tempTitle": true
  },
  {
   "title": "Clear Blue",
@@ -142,25 +54,7 @@ window.MIRA_WORKS = [
   "_file": "Clear Blue Line-precise-upscale-model-proteus-resolution-1080p-frame-rate-29-97-fps-hdr-sdr-output-format-h-264.mp4"
  },
  {
-  "title": "PART",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w10.mp4"
-  },
-  "preview": "assets/video/w10_loop.mp4",
-  "thumb": "assets/video/w10.jpg?t=1.5",
-  "startAt": 0.0,
-  "duration": 65,
-  "_file": "Part.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "Ethereal Echoes",
+  "title": "走れ！",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -168,31 +62,65 @@ window.MIRA_WORKS = [
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w05.mp4"
+   "src": "assets/video/w01.mp4"
   },
-  "preview": "assets/video/w05_loop.mp4",
-  "thumb": "assets/video/w05.jpg?t=33.6",
-  "startAt": 36.9,
-  "duration": 98,
-  "_file": "Ethereal Echoes.mp4"
+  "preview": "assets/video/w01_loop.mp4",
+  "thumb": "assets/video/w01.jpg?t=131",
+  "startAt": 0.0,
+  "duration": 132,
+  "_file": "260720_0004_video_edit_8959_2.mp4"
  },
  {
-  "title": "PART 11",
+  "title": "UNTITLED 02",
   "sub": "",
   "category": "mv",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "tools": [],
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w11.mp4"
+   "src": "assets/video/w28.mp4"
   },
-  "preview": "assets/video/w11_loop.mp4",
-  "thumb": "assets/video/w11.jpg?t=24.4",
+  "preview": "assets/video/w28_loop.mp4",
+  "thumb": "assets/video/w28.jpg?t=56",
   "startAt": 0.0,
-  "duration": 27,
-  "_file": "Part11.mp4",
+  "duration": 69,
+  "_file": "R2V [Generation Goal] ピク_10-01_00_10_21.mp4",
   "_tempTitle": true
+ },
+ {
+  "title": "Red in the Code",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w50.mp4"
+  },
+  "preview": "assets/video/w50_loop.mp4",
+  "thumb": "assets/video/w50.jpg?t=54.6",
+  "startAt": 0.0,
+  "duration": 115,
+  "_file": "Ref to video 丨 2026-09-09 20_08_03_1_1.mp4"
+ },
+ {
+  "title": "Cradle Me",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w03.mp4"
+  },
+  "preview": "assets/video/w03_loop.mp4",
+  "thumb": "assets/video/w03.jpg?t=0",
+  "startAt": 0.0,
+  "duration": 98,
+  "_file": "3人.mp4"
  },
  {
   "title": "IGNITE",
@@ -212,21 +140,74 @@ window.MIRA_WORKS = [
   "_file": "IGNITE .mp4"
  },
  {
-  "title": "PART 12",
+  "title": "UNTITLED 06",
   "sub": "",
   "category": "mv",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "tools": [],
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w12.mp4"
+   "src": "assets/video/w51.mp4"
   },
-  "preview": "assets/video/w12_loop.mp4",
-  "thumb": "assets/video/w12.jpg?t=68.7",
+  "preview": "assets/video/w51_loop.mp4",
+  "thumb": "assets/video/w51.jpg?t=0.8",
   "startAt": 0.0,
-  "duration": 95,
-  "_file": "Part12.mp4",
+  "duration": 29,
+  "_file": "b3a8ef5a-6562-4a5f-9184-d1f34f4ebdb5_1.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "Sons of Nobody",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w31.mp4"
+  },
+  "preview": "assets/video/w31_loop.mp4",
+  "thumb": "assets/video/w31.jpg",
+  "startAt": 0.0,
+  "duration": 84,
+  "_file": "Sons of Nobody.mp4"
+ },
+ {
+  "title": "アクション特盛",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w42.mp4"
+  },
+  "preview": "assets/video/w42_loop.mp4",
+  "thumb": "assets/video/w42.jpg?t=0",
+  "startAt": 0.0,
+  "duration": 65,
+  "_file": "アクション特盛.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "月光アンダーグラウンド",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w46.mp4"
+  },
+  "preview": "assets/video/w46_loop.mp4",
+  "thumb": "assets/video/w46.jpg?t=0",
+  "startAt": 0.0,
+  "duration": 118,
+  "_file": "月光アンダーグラウンド.mp4",
   "_tempTitle": true
  },
  {
@@ -248,7 +229,24 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "PART 13",
+  "title": "Ethereal Echoes",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w05.mp4"
+  },
+  "preview": "assets/video/w05_loop.mp4",
+  "thumb": "assets/video/w05.jpg?t=33.6",
+  "startAt": 36.9,
+  "duration": 98,
+  "_file": "Ethereal Echoes.mp4"
+ },
+ {
+  "title": "PART 01",
   "sub": "",
   "category": "mv",
   "orientation": "portrait",
@@ -256,103 +254,67 @@ window.MIRA_WORKS = [
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w13.mp4"
+   "src": "assets/video/w07.mp4"
   },
-  "preview": "assets/video/w13_loop.mp4",
-  "thumb": "assets/video/w13.jpg?t=61.4",
+  "preview": "assets/video/w07_loop.mp4",
+  "thumb": "assets/video/w07.jpg?t=1.6",
+  "startAt": 0.0,
+  "duration": 64,
+  "_file": "Part 1.mov",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 03",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w09.mp4"
+  },
+  "preview": "assets/video/w09_loop.mp4",
+  "thumb": "assets/video/w09.jpg?t=0.9",
+  "startAt": 0.0,
+  "duration": 53,
+  "_file": "Part 3.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 02",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w08.mp4"
+  },
+  "preview": "assets/video/w08_loop.mp4",
+  "thumb": "assets/video/w08.jpg",
+  "startAt": 0.0,
+  "duration": 114,
+  "_file": "Part 2.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w10.mp4"
+  },
+  "preview": "assets/video/w10_loop.mp4",
+  "thumb": "assets/video/w10.jpg?t=1.5",
   "startAt": 0.0,
   "duration": 65,
-  "_file": "Part13.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "UNTITLED 02",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w28.mp4"
-  },
-  "preview": "assets/video/w28_loop.mp4",
-  "thumb": "assets/video/w28.jpg?t=56",
-  "startAt": 0.0,
-  "duration": 69,
-  "_file": "R2V [Generation Goal] ピク_10-01_00_10_21.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "PART 14",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w14.mp4"
-  },
-  "preview": "assets/video/w14_loop.mp4",
-  "thumb": "assets/video/w14.jpg?t=0.8",
-  "startAt": 0.0,
-  "duration": 83,
-  "_file": "Part14.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "UNTITLED 03",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w29.mp4"
-  },
-  "preview": "assets/video/w29_loop.mp4",
-  "thumb": "assets/video/w29.jpg?t=3.6",
-  "startAt": 0.0,
-  "duration": 55,
-  "_file": "R2V_3人ダンス_AEfx_立体-precise-upscale-model-starlight-precise-2-6-sharpness-2-resolution-1080p-frame-rate-60-fps-hdr-sdr-output-format-h-264.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "PART 15",
-  "sub": "",
-  "category": "mv",
-  "orientation": "portrait",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w15.mp4"
-  },
-  "preview": "assets/video/w15_loop.mp4",
-  "thumb": "assets/video/w15.jpg?t=58.8",
-  "startAt": 0.0,
-  "duration": 60,
-  "_file": "Part15.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "UNTITLED 04",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w30.mp4"
-  },
-  "preview": "assets/video/w30_loop.mp4",
-  "thumb": "assets/video/w30.jpg?t=3.5",
-  "startAt": 0.0,
-  "duration": 84,
-  "_file": "Ref to video 丨 2026-09-08 09_22_44.mp4",
+  "_file": "Part.mp4",
   "_tempTitle": true
  },
  {
@@ -374,21 +336,76 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "Sons of Nobody",
+  "title": "PART 11",
   "sub": "",
   "category": "mv",
-  "orientation": "landscape",
+  "orientation": "portrait",
   "tools": [],
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w31.mp4"
+   "src": "assets/video/w11.mp4"
   },
-  "preview": "assets/video/w31_loop.mp4",
-  "thumb": "assets/video/w31.jpg",
+  "preview": "assets/video/w11_loop.mp4",
+  "thumb": "assets/video/w11.jpg?t=24.4",
   "startAt": 0.0,
-  "duration": 84,
-  "_file": "Sons of Nobody.mp4"
+  "duration": 27,
+  "_file": "Part11.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 12",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w12.mp4"
+  },
+  "preview": "assets/video/w12_loop.mp4",
+  "thumb": "assets/video/w12.jpg?t=68.7",
+  "startAt": 0.0,
+  "duration": 95,
+  "_file": "Part12.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 13",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w13.mp4"
+  },
+  "preview": "assets/video/w13_loop.mp4",
+  "thumb": "assets/video/w13.jpg?t=61.4",
+  "startAt": 0.0,
+  "duration": 65,
+  "_file": "Part13.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 15",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w15.mp4"
+  },
+  "preview": "assets/video/w15_loop.mp4",
+  "thumb": "assets/video/w15.jpg?t=58.8",
+  "startAt": 0.0,
+  "duration": 60,
+  "_file": "Part15.mp4",
+  "_tempTitle": true
  },
  {
   "title": "PART 17",
@@ -409,21 +426,22 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "The City Watches",
+  "title": "PART 14",
   "sub": "",
   "category": "mv",
-  "orientation": "landscape",
+  "orientation": "portrait",
   "tools": [],
   "desc": "",
   "source": {
    "type": "file",
-   "src": "assets/video/w32.mp4"
+   "src": "assets/video/w14.mp4"
   },
-  "preview": "assets/video/w32_loop.mp4",
-  "thumb": "assets/video/w32.jpg?t=33.5",
+  "preview": "assets/video/w14_loop.mp4",
+  "thumb": "assets/video/w14.jpg?t=0.8",
   "startAt": 0.0,
-  "duration": 142,
-  "_file": "The City Watches_Precise_Proteus.mp4"
+  "duration": 83,
+  "_file": "Part14.mp4",
+  "_tempTitle": true
  },
  {
   "title": "PART 18",
@@ -477,24 +495,6 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 75,
   "_file": "Part22.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "アクション特盛",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w42.mp4"
-  },
-  "preview": "assets/video/w42_loop.mp4",
-  "thumb": "assets/video/w42.jpg?t=0",
-  "startAt": 0.0,
-  "duration": 65,
-  "_file": "アクション特盛.mp4",
   "_tempTitle": true
  },
  {
@@ -552,24 +552,6 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "月光アンダーグラウンド",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w46.mp4"
-  },
-  "preview": "assets/video/w46_loop.mp4",
-  "thumb": "assets/video/w46.jpg?t=0",
-  "startAt": 0.0,
-  "duration": 118,
-  "_file": "月光アンダーグラウンド.mp4",
-  "_tempTitle": true
- },
- {
   "title": "PART 05",
   "sub": "",
   "category": "mv",
@@ -585,6 +567,42 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 57,
   "_file": "Part5.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "UNTITLED 03",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w29.mp4"
+  },
+  "preview": "assets/video/w29_loop.mp4",
+  "thumb": "assets/video/w29.jpg?t=3.6",
+  "startAt": 0.0,
+  "duration": 55,
+  "_file": "R2V_3人ダンス_AEfx_立体-precise-upscale-model-starlight-precise-2-6-sharpness-2-resolution-1080p-frame-rate-60-fps-hdr-sdr-output-format-h-264.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "UNTITLED 04",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w30.mp4"
+  },
+  "preview": "assets/video/w30_loop.mp4",
+  "thumb": "assets/video/w30.jpg?t=3.5",
+  "startAt": 0.0,
+  "duration": 84,
+  "_file": "Ref to video 丨 2026-09-08 09_22_44.mp4",
   "_tempTitle": true
  },
  {
@@ -606,6 +624,41 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
+  "title": "The City Watches",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w32.mp4"
+  },
+  "preview": "assets/video/w32_loop.mp4",
+  "thumb": "assets/video/w32.jpg?t=33.5",
+  "startAt": 0.0,
+  "duration": 142,
+  "_file": "The City Watches_Precise_Proteus.mp4"
+ },
+ {
+  "title": "鬼人",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w52.mp4"
+  },
+  "preview": "assets/video/w52_loop.mp4",
+  "thumb": "assets/video/w52.jpg?t=1.6",
+  "startAt": 0.0,
+  "duration": 57,
+  "_file": "鬼人.mp4",
+  "_tempTitle": true
+ },
+ {
   "title": "PART 06",
   "sub": "",
   "category": "mv",
@@ -621,24 +674,6 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 107,
   "_file": "Part6.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "UNTITLED 05",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w50.mp4"
-  },
-  "preview": "assets/video/w50_loop.mp4",
-  "thumb": "assets/video/w50.jpg?t=54.6",
-  "startAt": 0.0,
-  "duration": 115,
-  "_file": "Ref to video 丨 2026-09-09 20_08_03_1_1.mp4",
   "_tempTitle": true
  },
  {
@@ -660,24 +695,6 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "UNTITLED 06",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w51.mp4"
-  },
-  "preview": "assets/video/w51_loop.mp4",
-  "thumb": "assets/video/w51.jpg?t=0.8",
-  "startAt": 0.0,
-  "duration": 29,
-  "_file": "b3a8ef5a-6562-4a5f-9184-d1f34f4ebdb5_1.mp4",
-  "_tempTitle": true
- },
- {
   "title": "PART 10",
   "sub": "",
   "category": "mv",
@@ -693,24 +710,6 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 50,
   "_file": "part10.mp4",
-  "_tempTitle": true
- },
- {
-  "title": "鬼人",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w52.mp4"
-  },
-  "preview": "assets/video/w52_loop.mp4",
-  "thumb": "assets/video/w52.jpg?t=1.6",
-  "startAt": 0.0,
-  "duration": 57,
-  "_file": "鬼人.mp4",
   "_tempTitle": true
  },
  {

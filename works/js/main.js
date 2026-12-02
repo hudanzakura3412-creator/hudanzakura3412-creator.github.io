@@ -33,6 +33,8 @@ const accentOf = w => PALETTE[w._n % PALETTE.length];
 const accent2Of = w => PAIR2[w._n % PAIR2.length];
 const isPortrait = w => w.orientation === 'portrait';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TOUCH = matchMedia('(hover:none)').matches;   // スマホ・タブレット
+let mobVid = null;   // スマホ用: ENTER のタップで音の許可をもらった video を、作品が替わっても使い回す（新しい video だと音付きの自動再生が止められる）
 
 const S = {
   list: ALL.slice(), s: 0, target: 0, anchor: 0, vel: 0, focus: -1,
@@ -412,31 +414,44 @@ function build() {
 
 /* パネル上の無音プレビュー（mp4があるときだけ） */
 function startPreview(p, main = false) {
-  // main=false: 無音ループ（preview があればそれ、無ければ本編）／ main=true: 本編を開始秒から（カーソルを当てたとき）
+  // main=false: 無音ループ（preview があればそれ、無ければ本編）／ main=true: 本編を開始秒から
+  // スマホは、作品の前に着いたら本編を音付きで自動再生する
   const fileSrc = p.w.source?.type === 'file' ? media(p.w.source.src) : null;
+  if (TOUCH && fileSrc) main = true;
   const src = main ? fileSrc : (p.w.preview || fileSrc);
   if (!src || p.video || S.theater) return;
   p.isMain = src === fileSrc;
-  const v = document.createElement('video'); v.src = src; v.muted = true; v.loop = !p.isMain; v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto';
+  const shared = TOUCH && p.isMain && mobVid;
+  const v = shared ? mobVid : document.createElement('video');
   const st = p.isMain ? (p.w.startAt || 0) : 0;
-  if (p.isMain) v.addEventListener('ended', () => { v.currentTime = st; v.play().catch(() => {}); });
-  v.addEventListener('loadedmetadata', () => { v.currentTime = st; });
+  v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto'; v.loop = !p.isMain;
+  v.muted = shared ? !activated() : true;
+  v.onended = p.isMain ? () => { v.currentTime = st; v.play().catch(() => {}); } : null;
+  v.onloadedmetadata = () => { if (st) v.currentTime = st; };
+  v.src = src;
   // 最初の1コマが実際に描けるようになってから差し替える（先に差し替えると、デコード前の黒い板が一瞬見える）
   const swap = () => {
     if (p.video !== v || p.vtex) return;
     p.vtex = new THREE.VideoTexture(v); p.vtex.colorSpace = THREE.SRGBColorSpace;
     p.mesh.material.uniforms.uTex.value = p.vtex; p.mesh.material.uniforms.uTexAspect.value = (v.videoWidth / v.videoHeight) || p.w._texAspect;
   };
-  v.play().then(() => {
+  const armed = () => {
     if (p.video !== v) return;
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => v.requestVideoFrameCallback(swap));
-    else { const tu = () => { if (v.currentTime > (p.isMain ? st : 0) + 0.05 && v.readyState >= 2) { v.removeEventListener('timeupdate', tu); swap(); } }; v.addEventListener('timeupdate', tu); }
-  }).catch(() => {});
+    const tu = () => { if (p.video !== v) return v.removeEventListener('timeupdate', tu); if (v.currentTime > st + 0.05 && v.readyState >= 2) { v.removeEventListener('timeupdate', tu); swap(); } };
+    v.addEventListener('timeupdate', tu);
+  };
   p.video = v;
+  v.play().then(armed).catch(() => {
+    // 音付きの再生が止められたら、無音で流す
+    if (p.video !== v) return; v.muted = true; v.play().then(armed).catch(() => {});
+  });
 }
 function stopPreview(p) {
   if (!p.video) return;
-  p.video.pause(); p.video.removeAttribute('src'); p.video.load(); p.video = null; p.isMain = false;
+  const v = p.video; v.pause(); v.onended = null; v.onloadedmetadata = null;
+  if (v !== mobVid) { v.removeAttribute('src'); v.load(); }
+  p.video = null; p.isMain = false;
   if (p.vtex) { p.vtex.dispose(); p.vtex = null; }
 }
 
@@ -549,7 +564,7 @@ function thSeek(t) {
 }
 function openTheater(i, fromStart = false) {
   const w = S.list[i]; if (!w) return;
-  const pv = panels[i]?.video, cont = (!fromStart && pv && panels[i].isMain && HV.i === i) ? pv.currentTime : null;
+  const pv = panels[i]?.video, cont = (!fromStart && pv && panels[i].isMain && (HV.i === i || TOUCH)) ? pv.currentTime : null;
   panels.forEach(stopPreview); stopHover();
   thWork = w; thIdx = i; S.theater = true; clearStage(); document.body.classList.add('theater-open');
   const th = $('#theater'), stage = $('#stage'), st = fromStart ? 0 : (cont ?? (w.startAt || 0));
@@ -656,6 +671,7 @@ function basis3(q) { const m = [q[0], q[2], q[4], q[1], q[3], q[5], 1, 1, 1], a 
   const v = [a[0]*x + a[1]*y + a[2], a[3]*x + a[4]*y + a[5], a[6]*x + a[7]*y + a[8]];
   return mul3(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]); }
 function updateHover(now) {
+  if (TOUCH) return;      // スマホは startPreview が本編を自動再生する
   const f = S.focus - 1, p = panels[f];
   // パネルにカーソルがあるとき、または進む・戻るのバーにカーソルがあるとき（今の作品を再生し続ける）
   const aimed = (S.hover >= 0 && S.hover === f) || S.overStepper;
@@ -1041,6 +1057,10 @@ function enterReady() {
   if (!GL_OK) { setFocus(0); toggleIndex(true); }
 }
 function enter() {
+  if (TOUCH && !mobVid) {
+    mobVid = document.createElement('video'); mobVid.playsInline = true; mobVid.crossOrigin = 'anonymous'; mobVid.preload = 'auto';
+    const f = ALL.find(w => w.preview); if (f) { mobVid.src = f.preview; mobVid.muted = false; mobVid.play().then(() => mobVid.pause()).catch(() => {}); }
+  }
   if (introOK()) { document.body.classList.add('intro'); $('#loader').classList.add('is-gone'); runIntro().then(() => { enterReady(); document.body.classList.remove('intro'); }); }
   else enterReady();
 }

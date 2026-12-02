@@ -460,3 +460,8 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 @keyframes noelBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6%) rotate(2deg)}}
 @keyframes noelSpark{0%{opacity:0;transform:translate(0,0) scale(.2) rotate(0)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1) rotate(120deg)}}
 @media (prefers-reduced-motion:reduce){#loader.is-done .ld-noel img{animation:none;transform:none}#loader.is-done .ld-noel i{animation:none}}
+
+/* 転載などのお断り（ABOUT の一番下に小さく） */
+.outro-legal{max-width:min(92vw,720px);margin-top:10px;font-size:10.5px;line-height:1.8;color:var(--dim);opacity:.55;display:flex;flex-direction:column;gap:6px}
+.outro-legal .ol-en{font:500 9.5px/1.6 var(--f-mono);letter-spacing:.06em}
+@media (max-width:700px){.outro-legal{font-size:9.5px;line-height:1.7;margin-top:2px}.outro-legal br{display:none}}

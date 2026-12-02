@@ -490,7 +490,7 @@ function setFocus(fi) {
   $('#iCat').textContent = w.category === 'ai' ? 'AI WORKS' : 'MUSIC VIDEO';
   $('#iOri').textContent = isPortrait(w) ? '9:16 縦型' : '16:9 横型';
   scramble($('#iTitle'), w.title || ''); $('#iSub').textContent = w.sub || ''; $('#iDesc').textContent = w.desc || '';
-  $('#iYear').textContent = w.year || '—'; $('#iTools').textContent = (w.tools && w.tools.length) ? w.tools.join(' / ') : '—';
+  $('#iYear').textContent = w.year || 2026;
   $('#iStart').textContent = fmt(w.startAt || 0);
   const playable = !!w.source && !w.placeholder;
   $('#btnPlay').disabled = !playable; $('#btnFull').disabled = !playable;

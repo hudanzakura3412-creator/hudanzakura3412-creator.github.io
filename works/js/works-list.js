@@ -16,8 +16,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w45.jpg?t=2.4",
   "startAt": 0.0,
   "duration": 190,
-  "_file": "夜を借りて.mp4",
-  "_tempTitle": true
+  "_file": "夜を借りて.mp4"
  },
  {
   "title": "ONESTEP",
@@ -71,7 +70,7 @@ window.MIRA_WORKS = [
   "_file": "260720_0004_video_edit_8959_2.mp4"
  },
  {
-  "title": "UNTITLED 02",
+  "title": "UNTITLED 01",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -140,7 +139,7 @@ window.MIRA_WORKS = [
   "_file": "IGNITE .mp4"
  },
  {
-  "title": "UNTITLED 06",
+  "title": "UNTITLED 02",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -207,11 +206,10 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w46.jpg?t=0",
   "startAt": 0.0,
   "duration": 118,
-  "_file": "月光アンダーグラウンド.mp4",
-  "_tempTitle": true
+  "_file": "月光アンダーグラウンド.mp4"
  },
  {
-  "title": "UNTITLED 01",
+  "title": "UNTITLED 03",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -222,7 +220,7 @@ window.MIRA_WORKS = [
    "src": "assets/video/w27.mp4"
   },
   "preview": "assets/video/w27_loop.mp4",
-  "thumb": "assets/video/w27.jpg?t=0",
+  "thumb": "assets/video/w27.jpg?t=67.6",
   "startAt": 80.8,
   "duration": 237,
   "_file": "R2V SEQUENCE CONTEXT A l_10-28_11_54_02_6_grade-precise-upscale-model-starlight-precise-2-6-sharpness-2-resolution-4k-frame-rate-24-fps-hdr-sdr-output-format-h-264.mp4",
@@ -528,8 +526,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w43.jpg?t=23",
   "startAt": 0.0,
   "duration": 65,
-  "_file": "サイバーレイン (1)_Precise_Proteus.mp4",
-  "_tempTitle": true
+  "_file": "サイバーレイン (1)_Precise_Proteus.mp4"
  },
  {
   "title": "PART 24",
@@ -568,7 +565,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "UNTITLED 03",
+  "title": "UNTITLED 04",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -586,7 +583,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "UNTITLED 04",
+  "title": "UNTITLED 05",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -618,8 +615,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w47.jpg?t=0",
   "startAt": 0.0,
   "duration": 90,
-  "_file": "末法の雷傀儡.mp4",
-  "_tempTitle": true
+  "_file": "末法の雷傀儡.mp4"
  },
  {
   "title": "The City Watches",
@@ -800,7 +796,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "UNTITLED 07",
+  "title": "UNTITLED 06",
   "sub": "",
   "category": "mv",
   "orientation": "portrait",
@@ -834,5 +830,22 @@ window.MIRA_WORKS = [
   "duration": 114,
   "_file": "Part25.mp4",
   "_tempTitle": true
+ },
+ {
+  "title": "Find the Spark",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w49.mp4"
+  },
+  "preview": "assets/video/w49_loop.mp4",
+  "thumb": "assets/video/w49.jpg?t=118.3",
+  "startAt": 0.0,
+  "duration": 194,
+  "_file": "Mira_Music＋Leave a Mark.mp4"
  }
 ];

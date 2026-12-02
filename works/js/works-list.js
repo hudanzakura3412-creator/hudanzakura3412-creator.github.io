@@ -264,7 +264,7 @@ window.MIRA_WORKS = [
   "_tempTitle": true
  },
  {
-  "title": "PART 03",
+  "title": "Breathe and Let Go",
   "sub": "",
   "category": "mv",
   "orientation": "portrait",
@@ -278,11 +278,10 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w09.jpg?t=0.9",
   "startAt": 0.0,
   "duration": 53,
-  "_file": "Part 3.mp4",
-  "_tempTitle": true
+  "_file": "Part 3.mp4"
  },
  {
-  "title": "PART 02",
+  "title": "The Billionfold Echo",
   "sub": "",
   "category": "mv",
   "orientation": "portrait",
@@ -296,8 +295,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w08.jpg",
   "startAt": 0.0,
   "duration": 114,
-  "_file": "Part 2.mp4",
-  "_tempTitle": true
+  "_file": "Part 2.mp4"
  },
  {
   "title": "PART",
@@ -641,7 +639,7 @@ window.MIRA_WORKS = [
   "_file": "The City Watches_Precise_Proteus.mp4"
  },
  {
-  "title": "鬼人",
+  "title": "凛-rin-",
   "sub": "",
   "category": "mv",
   "orientation": "landscape",
@@ -655,8 +653,7 @@ window.MIRA_WORKS = [
   "thumb": "assets/video/w52.jpg?t=1.6",
   "startAt": 0.0,
   "duration": 57,
-  "_file": "鬼人.mp4",
-  "_tempTitle": true
+  "_file": "鬼人.mp4"
  },
  {
   "title": "PART 06",
@@ -818,6 +815,24 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 66,
   "_file": "シーケンス 01_44.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 25",
+  "sub": "",
+  "category": "mv",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w22.mp4"
+  },
+  "preview": "assets/video/w22_loop.mp4",
+  "thumb": "assets/video/w22.jpg?t=66.9",
+  "startAt": 0.0,
+  "duration": 114,
+  "_file": "Part25.mp4",
   "_tempTitle": true
  }
 ];

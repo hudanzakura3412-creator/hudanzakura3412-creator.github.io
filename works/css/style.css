@@ -218,7 +218,7 @@ body.ready .hud-bottom{opacity:1}
 @property --accent2{syntax:'<color>';inherits:true;initial-value:#7fe7ff}
 :root{--accent2:var(--cyan);--grad:linear-gradient(100deg,var(--accent),var(--accent2));
   transition:--accent .9s var(--ease),--accent2 .9s var(--ease)}
-.fx-aura{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.22;
+.fx-aura{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.16;
   background:radial-gradient(60% 55% at 0% 100%,color-mix(in srgb,var(--accent) 38%,transparent),transparent 70%),
     radial-gradient(55% 50% at 100% 0%,color-mix(in srgb,var(--accent2) 30%,transparent),transparent 70%),
     radial-gradient(40% 35% at 88% 96%,color-mix(in srgb,var(--pink) 14%,transparent),transparent 70%)}
@@ -476,3 +476,6 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
   filter:blur(42px) saturate(1.8) contrast(1.15) brightness(.66);transform:scale(1.12);transition:opacity 1.5s var(--ease)}
 #theater.is-open .th-ambient.is-on{opacity:.7}
 @media (hover:none),(max-width:899px){#ambient,.th-ambient{display:none}}
+
+/* 全体の明るさ: 軽量表示（後処理なし）のときは、キャンバスをCSSで暗くして通常表示と揃える */
+body.lite #gl{filter:brightness(.86)}

@@ -137,6 +137,7 @@ try {
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
   S.lite = /swiftshader|basic render|llvmpipe|software/i.test(name);
+  if (S.lite) document.body.classList.add('lite');   // 軽量表示は後処理が無いので、CSS側で同じだけ暗くする
 } catch (e) { GL_OK = false; document.body.classList.add('no-gl'); }
 
 const FOV = 50, FOV_T = Math.tan(degToRad(FOV / 2));
@@ -219,7 +220,7 @@ void main(){ vec2 c = vUv - .5; float r = length(c);
   for (int i = 0; i < 6; i++) { float f = float(i) / 5.; vec2 uv = vUv - c * blur * f;
     col += vec3(texture2D(tDiffuse, uv + c * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca).b); }
   col /= 6.;
-  col *= (1. - .3 * smoothstep(.3, .85, r)) * .84;
+  col *= (1. - .34 * smoothstep(.3, .85, r)) * .72;   // 全体の明るさ（.84 → .72。白飛びするとの指摘で下げた）
   col = clamp(col, 0., 64.); if (!(col.r + col.g + col.b >= 0.)) col = vec3(0.);
   gl_FragColor = vec4(col, 1.); }`;
 const INST_VS = `attribute vec3 aCA, aCB; attribute float aOp; varying vec3 vA, vB; varying vec2 vUv; varying float vG, vO;
@@ -334,7 +335,7 @@ function initScene() {
     if (!S.touch || FORCE_HQ) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.18, 0.5, 0.66); composer.addPass(bloom);
+    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.13, 0.5, 0.74); composer.addPass(bloom);
     fxPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uVel: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: FX_FS });
     composer.addPass(fxPass); composer.addPass(new OutputPass());
@@ -954,7 +955,7 @@ function frame(now) {
   }
   if (composer) {
     fxPass.uniforms.uVel.value = Math.min(av, 2.2); fxPass.uniforms.uPulse.value = S.pulse; fxPass.uniforms.uTime.value = t;
-    bloom.strength = 0.18 + Math.min(av, 2) * 0.08; composer.render();
+    bloom.strength = 0.13 + Math.min(av, 2) * 0.06; composer.render();
   } else renderer.render(scene, camera);
 
   if (now - hudT > 80) {

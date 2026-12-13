@@ -29,9 +29,20 @@ function tamePlayer(pl, vol) {
 const FORCE_HQ = new URLSearchParams(location.search).has('hq');
 const PALETTE = ['#3d7bff', '#7fe7ff', '#ff4fa3', '#8b6bff', '#4fffc1'];
 const PAIR2 = ['#7fe7ff', '#8b6bff', '#ffb86b', '#ff4fa3', '#3d7bff'];   // グラデーションの相手色
-const accentOf = w => PALETTE[w._n % PALETTE.length];
-const accent2Of = w => PAIR2[w._n % PAIR2.length];
+// 分類ごとの配色と空気感。mv = 青〜水色（これまでどおり）/ anime = 夕焼けの暖色・映画調 / short = ネオンのライム〜シアン・速い
+const PALS = {
+  mv:    { a: PALETTE, b: PAIR2, speed: 1 },
+  anime: { a: ['#ff8a3d', '#ffd166', '#ff4f6d', '#ff6ad5', '#ffb14f'], b: ['#ffd166', '#ff4f6d', '#ffb86b', '#8b6bff', '#ff4f6d'], speed: 0.55 },
+  short: { a: ['#2fe0a8', '#b6ff4f', '#3df0ff', '#ff4fa3', '#ffe14f'], b: ['#3df0ff', '#2fe0a8', '#b6ff4f', '#ffe14f', '#3df0ff'], speed: 1.9 },
+};
+const accentOf = w => PALS[catOf(w)].a[w._n % 5];
+const accent2Of = w => PALS[catOf(w)].b[w._n % 5];
 const isPortrait = w => w.orientation === 'portrait';
+// 分類: mv = ミュージックビデオ / anime = AIアニメ / short = ショート動画（以前の 'ai' は anime として扱う）
+const CATS = { mv: 'MUSIC VIDEO', anime: 'AI ANIME', short: 'SHORTS' };
+const catOf = w => (w.category === 'ai' ? 'anime' : (CATS[w.category] ? w.category : 'mv'));
+let toastT = 0;
+function toast(msg) { const el = $('#toast'); if (!el) return; el.textContent = msg; el.classList.add('is-on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('is-on'), 1900); }
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH = matchMedia('(hover:none)').matches;   // スマホ・タブレット
 let mobVid = null;   // スマホ用: ENTER のタップで音の許可をもらった video を、作品が替わっても使い回す（新しい video だと音付きの自動再生が止められる）
@@ -42,6 +53,7 @@ const S = {
   theater: false, index: false, ready: false, narrow: false, lite: false,
 };
 S.pulse = 0; S.colA = new THREE.Color(PALETTE[0]); S.colB = new THREE.Color(PAIR2[3]);
+S.mood = 'mv'; S.filterCat = ''; S.speedK = 1; S.flow = 0;
 let N = S.list.length;
 
 /* ------------------------------------------------------------------ loader */
@@ -159,7 +171,10 @@ void main(){ vUv = uv; vec3 p = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
 const PANEL_FS = `
 varying vec2 vUv;
-uniform sampler2D uTex, uTex2; uniform float uMix, uTexAspect2; uniform vec2 uSize; uniform vec3 uAccent, uAccent2;
+uniform sampler2D uTex, uTex2; uniform float uMix, uTexAspect2, uVid, uVid2; uniform vec2 uSize; uniform vec3 uAccent, uAccent2;
+// 動画のテクスチャは、画像と違って色の変換（sRGB→リニア）が自動で掛からない。ここで掛けないと、最後にもう一度明るく変換されて
+// 全体が白っぽく浅い色になる（全画面の <video> と見比べると分かる）
+vec3 toLin(vec3 c){ return mix(pow(c * .9478672986 + .0521327014, vec3(2.4)), c * .0773993808, vec3(lessThanEqual(c, vec3(.04045)))); }
 uniform float uTexAspect, uFocus, uHover, uAlpha, uTime, uVel;
 float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 void main(){
@@ -172,24 +187,26 @@ void main(){
   float tear = step(.94, sin(iuv.y * 38. + uTime * 11.)) * v * .035;
   float sh = .0035 * uHover + v * .012 + tear;
   vec3 col = vec3(texture2D(uTex, iuv + vec2(sh, 0.)).r, texture2D(uTex, iuv).g, texture2D(uTex, iuv - vec2(sh, 0.)).b);
+  if (uVid > .5) col = toLin(col);
   // 2枚目（スマホの動画）。サムネの上にふわっと重ねる
   vec2 sc2 = uTexAspect2 > pa ? vec2(pa / uTexAspect2, 1.) : vec2(1., uTexAspect2 / pa);
   vec2 iuv2 = (p / (hs * 2.)) * sc2 * (1. - .05 * uHover) + .5;
   vec3 col2 = vec3(texture2D(uTex2, iuv2 + vec2(sh, 0.)).r, texture2D(uTex2, iuv2).g, texture2D(uTex2, iuv2 - vec2(sh, 0.)).b);
+  if (uVid2 > .5) col2 = toLin(col2);
   col = mix(col, col2, uMix);
   col *= mix(.28, .8, uFocus);
   vec3 grad = mix(uAccent, uAccent2, clamp(iuv.y + .25 * sin(iuv.x * 3. + uTime * .6), 0., 1.));
   col = mix(col, grad * .5, .3 * (1. - uFocus)); col += grad * .02;
   col *= .965 + .035 * sin(p.y * 240.);
-  float sweep = smoothstep(.06, 0., abs(fract(iuv.x * .6 + iuv.y * .25 - uTime * .11) - .5)) * .035 * uFocus;
+  float sweep = smoothstep(.06, 0., abs(fract(iuv.x * .6 + iuv.y * .25 - uTime * .11) - .5)) * .01 * uFocus;
   col += sweep;
   float inside = 1. - smoothstep(-aa, aa, d);
   float line = 1. - smoothstep(.006, .006 + aa, abs(d - .11));
   vec2 ap = abs(p); float corner = step(hs.x - .5, ap.x) * step(hs.y - .5, ap.y);
   line *= mix(corner, 1., uFocus);
   vec3 fc = mix(uAccent, uAccent2, .5 + .5 * sin(atan(p.y, p.x) * 2. + uTime * 1.2));
-  float rim = smoothstep(-.9, 0., d) * inside; col += mix(uAccent, uAccent2, iuv.x) * rim * rim * (.05 + .09 * uFocus);
-  vec3 outc = col * inside + fc * line * (.9 + .9 * uFocus) * (1. - inside);
+  float rim = smoothstep(-.9, 0., d) * inside; col += mix(uAccent, uAccent2, iuv.x) * rim * rim * (.03 + .05 * uFocus);
+  vec3 outc = col * inside + fc * line * (.5 + .45 * uFocus) * (1. - inside);
   gl_FragColor = vec4(outc, max(inside, line) * uAlpha);
   #include <colorspace_fragment>
 }`;
@@ -200,7 +217,7 @@ ${SDRB}
 void main(){ vec2 p = (vUv - .5) * uSize; vec2 hs = uSize * .5 - .22; float d = sdRB(p, hs, .07); float aa = fwidth(d) * 1.2 + .0005;
   float inside = 1. - smoothstep(-aa, aa, d); float line = 1. - smoothstep(.008, .008 + aa, abs(d));
   float g = clamp(vUv.x * .6 + vUv.y * .6 + .15 * sin(uTime * .7 + uK), 0., 1.); vec3 c = mix(uA, uB, g);
-  gl_FragColor = vec4(c, (inside * (.06 + .3 * g * g) + line * .7) / uK * uAlpha); }`;
+  gl_FragColor = vec4(c, (inside * (.035 + .16 * g * g) + line * .32) / uK * uAlpha); }`;
 const NEBULA_FS = `varying vec3 vD; uniform float uTime; uniform vec3 uA, uB;
 float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -215,8 +232,8 @@ void main(){ vec3 d = normalize(vD); float t = uTime * .03;
   gl_FragColor = vec4(col, 1.); }`;
 const FX_FS = `uniform sampler2D tDiffuse; uniform float uVel, uPulse, uTime; varying vec2 vUv;
 void main(){ vec2 c = vUv - .5; float r = length(c);
-  float ca = (.0012 + uVel * .006 + uPulse * .008) * (.3 + r * 2.4);
-  vec3 col = vec3(0.); float blur = (uVel * .05 + uPulse * .04) * r;
+  float ca = (.0012 + uVel * .006 + uPulse * .003) * (.3 + r * 2.4);
+  vec3 col = vec3(0.); float blur = (uVel * .05 + uPulse * .015) * r;
   for (int i = 0; i < 6; i++) { float f = float(i) / 5.; vec2 uv = vUv - c * blur * f;
     col += vec3(texture2D(tDiffuse, uv + c * ca).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - c * ca).b); }
   col /= 6.;
@@ -229,6 +246,32 @@ function instColors(geo, n, opFn) {
   const a = new Float32Array(n * 3), b = new Float32Array(n * 3), o = new Float32Array(n), c1 = new THREE.Color(), c2 = new THREE.Color();
   for (let i = 0; i < n; i++) { const k = Math.random() * 5 | 0; c1.set(PALETTE[k]); c2.set(PAIR2[k]); a.set([c1.r, c1.g, c1.b], i * 3); b.set([c2.r, c2.g, c2.b], i * 3); o[i] = opFn(i); }
   geo.setAttribute('aCA', new THREE.InstancedBufferAttribute(a, 3)); geo.setAttribute('aCB', new THREE.InstancedBufferAttribute(b, 3)); geo.setAttribute('aOp', new THREE.InstancedBufferAttribute(o, 1));
+}
+function recolorInst(geo, pal) {
+  const A = geo.getAttribute('aCA'), B = geo.getAttribute('aCB'); if (!A || !B) return;
+  const c1 = new THREE.Color(), c2 = new THREE.Color();
+  for (let i = 0; i < A.count; i++) { const k = Math.random() * 5 | 0; c1.set(pal.a[k]); c2.set(pal.b[k]); A.setXYZ(i, c1.r, c1.g, c1.b); B.setXYZ(i, c2.r, c2.g, c2.b); }
+  A.needsUpdate = B.needsUpdate = true;
+}
+// 空間全体の色と空気感を、分類に合わせて切り替える（光の筋・破片・床・中央の多面体と輪）
+function setMood(cat) {
+  if (!PALS[cat] || S.mood === cat) return;
+  S.mood = cat; document.body.dataset.cat = cat;
+  if (!GL_OK || !streaks) return;
+  const pal = PALS[cat];
+  recolorInst(streaks.geometry, pal); if (shards) recolorInst(shards.geometry, pal);
+  grid.material.uniforms.uCol.value.set(pal.a[0]);
+  core.userData.ico.material.color.set(pal.a[1]); core.userData.ico2.material.color.set(pal.a[0]);
+  core.children.forEach(c => { if (c.isSprite) c.material.color.set(pal.a[0]); });
+  const bc = new THREE.Color(), b1 = new THREE.Color(pal.a[0]), b2 = new THREE.Color(pal.a[1]), b3 = new THREE.Color(pal.a[2]), BN = coreBars.count;
+  for (let i = 0; i < BN; i++) { const f = i / BN; bc.copy(f < .5 ? b1 : b2).lerp(f < .5 ? b2 : b3, (f % .5) * 2); if (f > .85) bc.lerp(b1, (f - .85) / .15); coreBars.setColorAt(i, bc); }
+  if (coreBars.instanceColor) coreBars.instanceColor.needsUpdate = true;
+}
+const CARD = { all: 'ALL WORKS', mv: 'MUSIC VIDEO', anime: 'AI ANIME', short: 'SHORTS', landscape: 'LANDSCAPE', portrait: 'PORTRAIT' };
+function catCard(f, n) {
+  const el = $('#catCard'); if (!el) return;
+  el.innerHTML = '<b></b><span></span>'; $('b', el).textContent = CARD[f] || ''; $('span', el).textContent = pad2(n) + (n === 1 ? ' WORK' : ' WORKS');
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
 function ringMat(a, b, op) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -252,13 +295,13 @@ function initScene() {
 
   // 星（タイル2枚をカメラに追従させて無限に続ける）
   const count = S.lite ? 900 : 2600, L = 300, pos = new Float32Array(count * 3), colr = new Float32Array(count * 3);
-  const cA = new THREE.Color('#bcd4ff'), cB = new THREE.Color('#7fe7ff'), cC = new THREE.Color('#ff9ccb');
+  const cA = new THREE.Color('#7f9be0'), cB = new THREE.Color('#7fe7ff'), cC = new THREE.Color('#ff9ccb');
   for (let i = 0; i < count; i++) {
     pos[i * 3] = (Math.random() - .5) * 170; pos[i * 3 + 1] = (Math.random() - .5) * 110; pos[i * 3 + 2] = -Math.random() * L;
     const c = Math.random() < .75 ? cA : Math.random() < .6 ? cB : cC; colr[i * 3] = c.r; colr[i * 3 + 1] = c.g; colr[i * 3 + 2] = c.b;
   }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('color', new THREE.BufferAttribute(colr, 3));
-  const sm = new THREE.PointsMaterial({ size: 0.22, map: glowTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const sm = new THREE.PointsMaterial({ size: 0.2, map: glowTex, vertexColors: true, opacity: 0.45, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   for (let k = 0; k < 2; k++) { const p = new THREE.Points(sg, sm); p.frustumCulled = false; p.userData.L = L; stars.push(p); scene.add(p); }
 
   // 光の筋
@@ -271,7 +314,7 @@ function initScene() {
   }
   instColors(sgeo, n, i => streakData[i].big ? 0.5 : 0.1 + Math.random() * 0.55);
   streaks = new THREE.InstancedMesh(sgeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: INST_VS,
-    fragmentShader: `varying vec3 vA, vB; varying float vG, vO; void main(){ float g = clamp(vG, 0., 1.); gl_FragColor = vec4(mix(vB, vA, g) + vec3(.08) * pow(g, 8.), vO * g * g * .6); }` }), n);
+    fragmentShader: `varying vec3 vA, vB; varying float vG, vO; void main(){ float g = clamp(vG, 0., 1.); gl_FragColor = vec4(mix(vB, vA, g), vO * g * g * .34); }` }), n);
   streaks.frustumCulled = false; scene.add(streaks);
 
   // グリッドの床
@@ -283,16 +326,16 @@ function initScene() {
       void main(){ vec2 g = vW.xz / 4.; vec2 f = abs(fract(g - .5) - .5) / fwidth(g); float l = 1. - min(min(f.x, f.y), 1.);
         float dist = length(vW.xz - uCam.xz); float fade = exp(-dist * .022);
         float pulse = smoothstep(.9, 1., sin(dist * .12 - uTime * 1.6) * .5 + .5);
-        vec3 c = mix(uCol, vec3(1., .31, .64), smoothstep(15., 80., dist)); gl_FragColor = vec4(c * (.5 + .45 * pulse), l * fade * .4); }`,
+        vec3 c = mix(uCol, vec3(1., .31, .64), smoothstep(15., 80., dist)); gl_FragColor = vec4(c * (.5 + .22 * pulse), l * fade * .26); }`,
   }));
   grid.rotation.x = -Math.PI / 2; grid.frustumCulled = false; scene.add(grid);
 
   // ヒーローの核（ワイヤー多面体＋スペクトラムの輪）
   core = new THREE.Group();
-  const ico = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.3, 1)), new THREE.LineBasicMaterial({ color: 0x7fe7ff, transparent: true, opacity: .55, blending: THREE.AdditiveBlending }));
-  const ico2 = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(3.3, 0)), new THREE.LineBasicMaterial({ color: 0x3d7bff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending }));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3d7bff, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(17);
-  const BARS = 96; coreBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 1, 0.028), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .4, blending: THREE.AdditiveBlending, depthWrite: false }), BARS);
+  const ico = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.3, 1)), new THREE.LineBasicMaterial({ color: 0x7fe7ff, transparent: true, opacity: .24, blending: THREE.AdditiveBlending }));
+  const ico2 = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(3.3, 0)), new THREE.LineBasicMaterial({ color: 0x3d7bff, transparent: true, opacity: .18, blending: THREE.AdditiveBlending }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x3d7bff, transparent: true, opacity: .2, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.setScalar(17);
+  const BARS = 96; coreBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 1, 0.028), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .17, blending: THREE.AdditiveBlending, depthWrite: false }), BARS);
   { const bc = new THREE.Color(), b1 = new THREE.Color('#3d7bff'), b2 = new THREE.Color('#7fe7ff'), b3 = new THREE.Color('#ff4fa3');
     for (let i = 0; i < BARS; i++) { const f = i / BARS; bc.copy(f < .5 ? b1 : b2).lerp(f < .5 ? b2 : b3, (f % .5) * 2); if (f > .85) bc.lerp(b1, (f - .85) / .15); coreBars.setColorAt(i, bc); } }
   core.add(halo, ico, ico2, coreBars); core.userData = { ico, ico2 }; scene.add(core);
@@ -300,10 +343,10 @@ function initScene() {
   // 終点の輪
   endRings = new THREE.Group();
   [3.2, 4.6, 6.2].forEach((r, i) => {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 6, 120), new THREE.MeshBasicMaterial({ color: PALETTE[i], transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.018, 6, 120), new THREE.MeshBasicMaterial({ color: PALETTE[i], transparent: true, opacity: .34, blending: THREE.AdditiveBlending, depthWrite: false }));
     t.userData.sp = (i % 2 ? -1 : 1) * (0.25 + i * 0.12); endRings.add(t);
   });
-  const eh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4fa3, transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false })); eh.scale.setScalar(20); endRings.add(eh);
+  const eh = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4fa3, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false })); eh.scale.setScalar(20); endRings.add(eh);
   scene.add(endRings);
 
   // 衝撃波（作品に着いた瞬間に広がる輪）
@@ -328,14 +371,14 @@ function initScene() {
     shards = new THREE.InstancedMesh(tg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: INST_VS,
       fragmentShader: `varying vec3 vA, vB; varying vec2 vUv; varying float vO; void main(){ float g = vUv.y;
         float e = 1. - smoothstep(0., .05, min(vUv.y, min(vUv.x - vUv.y * .5, 1. - vUv.x - vUv.y * .5)));
-        gl_FragColor = vec4(mix(vA, vB, g), vO * (.2 + .8 * g * g) * .7 + e * vO * .45); }` }), m);
+        gl_FragColor = vec4(mix(vA, vB, g), vO * (.2 + .8 * g * g) * .42 + e * vO * .16); }` }), m);
     shards.frustumCulled = false; scene.add(shards);
 
     // 後処理（ブルーム＋色収差＋放射ブラー）。スマホでは使わない（計算の乱れが黒い四角になって広がることがある）
     if (!S.touch || FORCE_HQ) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.13, 0.5, 0.74); composer.addPass(bloom);
+    bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.06, 0.45, 0.82); composer.addPass(bloom);
     fxPass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uVel: { value: 0 }, uPulse: { value: 0 }, uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`, fragmentShader: FX_FS });
     composer.addPass(fxPass); composer.addPass(new OutputPass());
@@ -376,7 +419,7 @@ function build() {
     const mat = new THREE.ShaderMaterial({
       vertexShader: PANEL_VS, fragmentShader: PANEL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: {
-        uTex: { value: w._tex }, uTex2: { value: w._tex }, uMix: { value: 0 }, uTexAspect2: { value: w._texAspect }, uSize: { value: size }, uAccent: { value: new THREE.Color(accentOf(w)) }, uAccent2: { value: new THREE.Color(accent2Of(w)) }, uTexAspect: { value: w._texAspect },
+        uTex: { value: w._tex }, uTex2: { value: w._tex }, uMix: { value: 0 }, uVid: { value: 0 }, uVid2: { value: 0 }, uTexAspect2: { value: w._texAspect }, uSize: { value: size }, uAccent: { value: new THREE.Color(accentOf(w)) }, uAccent2: { value: new THREE.Color(accent2Of(w)) }, uTexAspect: { value: w._texAspect },
         uFocus: { value: 0 }, uHover: { value: 0 }, uAlpha: { value: 0 }, uTime: { value: 0 }, uVel: { value: 0 },
       },
     });
@@ -399,15 +442,16 @@ function build() {
   for (let k = 0; k <= N; k++) {
     const g = new THREE.Group(), s = k + 0.5; path(s, C); tangent(s, T);
     g.position.copy(C); g.lookAt(C.clone().add(T));
-    const col = PALETTE[k % 3];
-    const col2 = PAIR2[(k + 1) % 5];
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.022, 6, 180), ringMat(col, col2, 0.7));
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(9.6, 0.012, 6, 180), ringMat(col2, col, 0.5));
-    const disc = new THREE.Mesh(new THREE.RingGeometry(6.25, 9.55, 128, 1), ringMat(col, col2, 0.045));
-    const dash = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const gp = PALS[catOf(S.list[Math.min(k, N - 1)] || {})];   // 次に着く作品の分類の色
+    const col = gp.a[k % 3];
+    const col2 = gp.b[(k + 1) % 5];
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.022, 6, 180), ringMat(col, col2, 0.36));
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(9.6, 0.012, 6, 180), ringMat(col2, col, 0.22));
+    const disc = new THREE.Mesh(new THREE.RingGeometry(6.25, 9.55, 128, 1), ringMat(col, col2, 0.025));
+    const dash = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .24, blending: THREE.AdditiveBlending, depthWrite: false }));
     const pts = []; for (let j = 0; j < 72; j++) { const a = j / 72 * Math.PI * 2, r0 = 6.6, r1 = j % 6 === 0 ? 7.5 : 6.9; pts.push(Math.cos(a) * r0, Math.sin(a) * r0, 0, Math.cos(a) * r1, Math.sin(a) * r1, 0); }
     dash.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const arc = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.03, 6, 60, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(8.2, 0.03, 6, 60, Math.PI * 0.7), new THREE.MeshBasicMaterial({ color: col2, transparent: true, opacity: .13, blending: THREE.AdditiveBlending, depthWrite: false }));   // 白い弧をやめて分類の色に
     g.add(disc, ring, ring2, dash, arc); g.userData = { dash, arc, dir: k % 2 ? 1 : -1, mats: [ring.material, ring2.material, disc.material] }; world.add(g); gates.push(g);
   }
 
@@ -516,13 +560,13 @@ function setFocus(fi) {
   $$('button', rail).forEach((b, k) => b.classList.toggle('is-on', k === fi));
   updateStepper(true);
   stepper.classList.remove('bump'); void stepper.offsetWidth; stepper.classList.add('bump');
-  if (type !== 'work') { setMarquee(type === 'hero' ? 'MIRA MUSIC — MUSIC VIDEO & AI CREATIVE WORKS' : 'THANK YOU FOR WATCHING — MIRA MUSIC'); setTheme(PALETTE[0], PAIR2[3]); return; }
+  if (type !== 'work') { setMarquee(type === 'hero' ? 'MIRA MUSIC — MUSIC VIDEO / AI ANIME / SHORTS' : 'THANK YOU FOR WATCHING — MIRA MUSIC'); setMood(S.filterCat || 'mv'); setTheme(PALS[S.mood].a[0], PALS[S.mood].b[3]); return; }
   const w = S.list[fi - 1], p = panels[fi - 1];
-  setTheme(accentOf(w), accent2Of(w)); fireShock(p);
+  setMood(catOf(w)); setTheme(accentOf(w), accent2Of(w)); fireShock(p);
   info.classList.toggle('flip', p.side < 0);
   info.classList.remove('is-in'); void info.offsetWidth; info.classList.add('is-in');
   $('#iNum').textContent = pad2(fi); $('#iTotal').textContent = '/ ' + pad2(N);
-  $('#iCat').textContent = w.category === 'ai' ? 'AI WORKS' : 'MUSIC VIDEO';
+  $('#iCat').textContent = CATS[catOf(w)];
   $('#iOri').textContent = isPortrait(w) ? '9:16 縦型' : '16:9 横型';
   scramble($('#iTitle'), w.title || ''); $('#iSub').textContent = w.sub || ''; $('#iDesc').textContent = w.desc || '';
   $('#iYear').textContent = w.year || 2026;
@@ -730,7 +774,13 @@ function ambDraw(ctx, v, now) {
   // ゆっくり寄ったり流れたりさせる（切り取る範囲を少しずつ動かす）。前のコマを残して重ねるので、動きがなめらかに尾を引く
   const z = 1.1 + 0.08 * Math.sin(now * 0.00025), sw = vw / z, sh = vh / z;
   const sx = (vw - sw) * (0.5 + 0.5 * Math.sin(now * 0.00017)), sy = (vh - sh) * (0.5 + 0.5 * Math.cos(now * 0.00021));
-  try { ctx.globalAlpha = 0.3; ctx.drawImage(v, sx, sy, sw, sh, 0, 0, ctx.canvas.width, ctx.canvas.height); } catch (e) {}
+  try {
+    // 動画の色（色相と鮮やかさ）だけを写し、明るさは暗い一定値のままにする。
+    // 以前は動画をそのまま明るさごと重ねていたので、白っぽい場面で画面全体が白くかすんでいた
+    if (!ctx._base) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = '#1d2238'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx._base = 1; }
+    ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = 0.3;
+    ctx.drawImage(v, sx, sy, sw, sh, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  } catch (e) {}
 }
 function updateAmbient(now) {
   if (!ambCtx) return;
@@ -834,12 +884,20 @@ $('#thHi').addEventListener('click', () => thSeek(thWork?.startAt || 0));
 $('#thFull').addEventListener('click', () => thSeek(0));
 $('#thPrev').addEventListener('click', () => openTheater(thIdx - 1));
 $('#thNext').addEventListener('click', () => openTheater(thIdx + 1));
+// 分類のボタンに本数を出す。0本の分類は薄く表示する
+$$('#filters .chip').forEach(c => {
+  const f = c.dataset.filter; if (!CATS[f] && f !== 'all') return;
+  const n = f === 'all' ? ALL.length : ALL.filter(w => catOf(w) === f).length;
+  c.insertAdjacentHTML('beforeend', `<i>${n}</i>`); c.classList.toggle('is-empty', !n);
+});
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return; const f = b.dataset.filter;
-  const list = ALL.filter(w => f === 'all' || w.category === f || (w.orientation || 'landscape') === f);
-  if (!list.length) return;
+  const list = ALL.filter(w => f === 'all' || catOf(w) === f || (w.orientation || 'landscape') === f);
+  if (!list.length) { toast((CATS[f] || CARD[f] || '') + ' — COMING SOON'); return; }   // まだ作品が無い分類
   $$('.chip').forEach(c => c.classList.toggle('is-on', c === b));
+  S.filterCat = CATS[f] ? f : '';
   S.list = list; S.anchor = S.target = 1; if (GL_OK) build(); else { N = list.length; buildIndex(); }
+  catCard(f, list.length);
 });
 
 let rzT = 0;
@@ -888,8 +946,9 @@ function frame(now) {
     u.uAlpha.value = alpha; u.uFocus.value = Math.max(p.focus, p.hover * 0.6); u.uHover.value = p.hover; u.uTime.value = t; u.uVel.value = S.vel;
     if (!p.vtex) { u.uTex.value = p.w._tex; u.uTexAspect.value = p.w._texAspect; u.uTex2.value = p.w._tex; u.uTexAspect2.value = p.w._texAspect; u.uMix.value = 0; }
     else if (TOUCH) u.uMix.value = damp(u.uMix.value, on ? 1 : 0, 9, dt);
+    u.uVid.value = u.uTex.value && u.uTex.value.isVideoTexture ? 1 : 0; u.uVid2.value = u.uTex2.value && u.uTex2.value.isVideoTexture ? 1 : 0;
     p.group.visible = alpha > 0.01;
-    p.glow.material.opacity = alpha * (0.12 + 0.5 * p.focus);
+    p.glow.material.opacity = alpha * (0.07 + 0.26 * p.focus);
     for (const gm of p.ghosts) { gm.material.uniforms.uAlpha.value = alpha * (0.3 + 0.7 * p.focus); gm.material.uniforms.uTime.value = t; gm.position.z = -0.7 * gm.userData.n * (1 + Math.min(av, 2) * 1.6); }
     p.group.position.copy(p.base); p.group.position.y += Math.sin(t * 0.8 + p.i * 1.7) * 0.09;
     const sc = 0.86 + 0.14 * p.focus + 0.03 * p.hover; p.group.scale.setScalar(sc);
@@ -911,13 +970,14 @@ function frame(now) {
     if (now - S.focusSince > 200) for (const q of panels) if (q.video) stopPreview(q);
   }
   updateHover(now); updateAmbient(now);
+  S.speedK = damp(S.speedK, PALS[S.mood].speed, 1.6, dt); S.flow += dt * S.speedK;
 
   for (const g of gates) { for (const m of g.userData.mats) m.uniforms.uTime.value = t * g.userData.dir; g.userData.dash.rotation.z += dt * 0.25 * g.userData.dir; g.userData.arc.rotation.z -= dt * 0.6 * g.userData.dir; g.scale.setScalar(1 + Math.sin(t * 1.3 + g.position.z) * 0.02); }
 
   // 光の筋
   const adv = -camP.z;
   for (let i = 0; i < streakData.length; i++) {
-    const sd = streakData[i], rel = ((adv - sd.z0 + t * sd.sp) % 120 + 120) % 120 - 96, z = camP.z + rel, ps = -z / SP;
+    const sd = streakData[i], rel = ((adv - sd.z0 + S.flow * sd.sp) % 120 + 120) % 120 - 96, z = camP.z + rel, ps = -z / SP;
     path(ps, tA); dummy.position.set(tA.x + sd.x, tA.y + sd.y + 1.8, z); dummy.scale.set(sd.w, sd.w, sd.len * (1 + av * 3.2)); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); streaks.setMatrixAt(i, dummy.matrix);
   }
   streaks.instanceMatrix.needsUpdate = true;
@@ -945,7 +1005,7 @@ function frame(now) {
   }
   if (shock.userData.t < 1) {
     const st = shock.userData.t = Math.min(1, shock.userData.t + dt / 1.1), e = 1 - Math.pow(1 - st, 3);
-    shock.visible = true; shock.scale.setScalar(2 + e * 13); shock.material.uniforms.uOp.value = (1 - st) * (1 - st) * 0.55; shock.material.uniforms.uTime.value = t * 4;
+    shock.visible = true; shock.scale.setScalar(2 + e * 13); shock.material.uniforms.uOp.value = (1 - st) * (1 - st) * 0.22; shock.material.uniforms.uTime.value = t * 4;
   } else shock.visible = false;
 
   // 重い端末では後処理を外す
@@ -955,7 +1015,7 @@ function frame(now) {
   }
   if (composer) {
     fxPass.uniforms.uVel.value = Math.min(av, 2.2); fxPass.uniforms.uPulse.value = S.pulse; fxPass.uniforms.uTime.value = t;
-    bloom.strength = 0.13 + Math.min(av, 2) * 0.06; composer.render();
+    bloom.strength = 0.06 + Math.min(av, 2) * 0.03; composer.render();
   } else renderer.render(scene, camera);
 
   if (now - hudT > 80) {
@@ -1005,7 +1065,9 @@ uniform sampler2D uAtlas; uniform vec3 uA, uB; varying vec2 vUv; varying float v
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   if (vP < .002) discard;
-  float col = mod(vCell, 8.), row = floor(vCell / 8.);
+  // vCell は頂点から補間されて届くので、8 や 16 のようなきりのいい番号がごくわずかに小さくなることがある（15.99999 など）。
+  // そのまま割ると画素ごとに「前の行の右端」と「正しいマス」を行き来して、砂嵐のようなタイルになる。先に整数へ丸める
+  float cid = floor(vCell + .5), col = mod(cid, 8.), row = floor(cid / 8.);
   vec2 auv = vec2((col + vUv.x) / 8., 1. - (row + 1. - vUv.y) / 14.);
   vec3 c = texture2D(uAtlas, auv).rgb;
   vec2 g = floor(vUv * vec2(34., 19.));                         // 粒の大きさ
@@ -1014,7 +1076,7 @@ void main(){
   if (n < th) discard;
   float edge = 1. - smoothstep(0., .14, n - th);
   vec3 acc = mix(uA, uB, vUv.x);
-  c = c * (.9 + .35 * vAn) + acc * edge * vD * .9 + acc * vAn * .12;   // 消える直前にふっと明るく（視線を波へ導く）
+  c = c * (.86 + .14 * vAn) + acc * edge * vD * .5 + acc * vAn * .05;   // 消える直前にふっと明るく（視線を波へ導く）
   float b = smoothstep(0., .06, min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y)));
   c = mix(acc * .8, c, .55 + .45 * b);
   gl_FragColor = vec4(c, vP * (.9 - vD * .45));
@@ -1028,8 +1090,8 @@ void main(){
   float t0 = td + aR2 * 1.1, age = uTime - t0, life = 1.7 + aR2 * 1.4;
   float col = mod(aCell, 8.), row = floor(aCell / 8.);
   vec3 c = texture2D(uAtlas, vec2((col + aUv.x) / 8., 1. - (row + 1. - aUv.y) / 14.)).rgb;
-  vC = mix(c * 1.25 + .06, mix(uA, uB, aR2), .35);
-  float k = clamp(age / life, 0., 1.); vA = age < 0. ? 0. : pow(1. - k, 1.6) * .9;
+  vC = mix(c * .95, mix(uA, uB, aR2), .35);
+  float k = clamp(age / life, 0., 1.); vA = age < 0. ? 0. : pow(1. - k, 1.6) * .55;
   float d = clamp((uTime - td) / 1.9, 0., 1.);
   vec3 q = vec3(aPos + (aUv - .5) * vec2(1., .5625), 1.0 * (1. - (1. - d) * (1. - d)));
   float a = max(age, 0.), e = 1. - exp(-a * 1.9);               // 勢いよく飛び出して、ゆっくり漂う（緩急と余韻）
@@ -1054,16 +1116,18 @@ async function runIntro() {
   // サムネを1枚の画像（8×14マス）にまとめる。縦型は中央を16:9に切り抜く
   const CW = 256, CH = 144, atlas = document.createElement('canvas'); atlas.width = CW * 8; atlas.height = CH * 14;
   const ag = atlas.getContext('2d'); ag.fillStyle = '#0a1230'; ag.fillRect(0, 0, atlas.width, atlas.height);
-  const srcs = ALL.filter(w => w.thumb).slice(0, 112);
+  const srcs = ALL.filter(w => w.thumb).slice(0, 112), ok = [];
   await Promise.race([Promise.all(srcs.map((w, i) => new Promise(res => {
     const im = new Image(); im.onload = () => {
       const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
       ag.save(); ag.beginPath(); ag.rect((i % 8) * CW, Math.floor(i / 8) * CH, CW, CH); ag.clip();
-      ag.drawImage(im, (i % 8) * CW + (CW - dw) / 2, Math.floor(i / 8) * CH + (CH - dh) / 2, dw, dh); ag.restore(); res();
+      const bias = im.naturalHeight > im.naturalWidth ? 0.3 : 0.5;   /* 縦型は中央だと服や背景だけになるので、顔のあたりを切り抜く */
+      ag.drawImage(im, (i % 8) * CW + (CW - dw) / 2, Math.floor(i / 8) * CH + (CH - dh) * bias, dw, dh); ag.restore(); ok[i] = 1; res();
     }; im.onerror = res; im.src = w.thumb;
   }))), new Promise(r => setTimeout(r, 1800))]);
   const atex = new THREE.CanvasTexture(atlas); atex.colorSpace = THREE.SRGBColorSpace; atex.anisotropy = 4;
   const NC = Math.max(1, srcs.length);
+  const valid = srcs.map((_, i) => i).filter(i => ok[i]);   // 時間内に読み込めたものだけ（読み込めていないマスは暗い無地になる）
 
   const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W / H, .1, 200);
   const board = new THREE.Group(); sc.add(board);
@@ -1072,7 +1136,7 @@ async function runIntro() {
   const pos = new Float32Array(n * 2), cell = new Float32Array(n), wave = new Float32Array(n), rnd = new Float32Array(n);
   for (let r = 0, i = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++, i++) {
     pos[i * 2] = (c - (COLS - 1) / 2) * PX + (r % 2) * PX * .5; pos[i * 2 + 1] = (r - (ROWS - 1) / 2) * PY;
-    cell[i] = Math.floor(Math.random() * NC); wave[i] = (c / (COLS - 1)) * .55 + (1 - r / (ROWS - 1)) * .45; rnd[i] = Math.random();
+    cell[i] = valid.length ? valid[Math.floor(Math.random() * valid.length)] : Math.floor(Math.random() * NC); wave[i] = (c / (COLS - 1)) * .55 + (1 - r / (ROWS - 1)) * .45; rnd[i] = Math.random();
   }
   const uni = { uTime: { value: 0 }, uAtlas: { value: atex }, uA: { value: new THREE.Color('#7fe7ff') }, uB: { value: new THREE.Color('#ff4fa3') }, uPx: { value: r2.getPixelRatio() * H / 900 } };
   const geo = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, .5625)); geo.instanceCount = n;

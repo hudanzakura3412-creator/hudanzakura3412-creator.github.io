@@ -861,5 +861,22 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 76,
   "_file": "aitai_MV_v04.mp4"
+ },
+ {
+  "title": "GHOSTLINE",
+  "sub": "第1話",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w55.mp4"
+  },
+  "preview": "assets/video/w55_loop.mp4",
+  "thumb": "assets/video/w55.jpg",
+  "startAt": 0.0,
+  "duration": 848,
+  "_file": "GHOSTLINE1話-burn-inspector.mp4"
  }
 ];

@@ -4,7 +4,7 @@
 
    title        作品名（英字は太い見出し書体、日本語も可）
    sub          副題・日本語タイトル
-   category     'mv'（ミュージックビデオ） / 'ai'（AI作品）
+   category     'mv'（ミュージックビデオ） / 'anime'（AIアニメ） / 'short'（ショート動画）
    orientation  'landscape'（横型 16:9） / 'portrait'（縦型 9:16）
    year         制作年
    tools        使用ツール

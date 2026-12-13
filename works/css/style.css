@@ -471,11 +471,74 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
   filter:blur(30px) saturate(1.75) contrast(1.15) brightness(.66);transform:scale(1.1);transition:opacity 1.3s var(--ease);
   -webkit-mask-image:radial-gradient(ellipse var(--rx,300px) var(--ry,200px) at var(--cx,50%) var(--cy,50%),transparent 0,transparent 85%,#000 165%);
   mask-image:radial-gradient(ellipse var(--rx,300px) var(--ry,200px) at var(--cx,50%) var(--cy,50%),transparent 0,transparent 85%,#000 165%)}
-#ambient.is-on{opacity:.58}
+#ambient.is-on{opacity:.8}
 .th-ambient{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;mix-blend-mode:screen;
   filter:blur(42px) saturate(1.8) contrast(1.15) brightness(.66);transform:scale(1.12);transition:opacity 1.5s var(--ease)}
-#theater.is-open .th-ambient.is-on{opacity:.7}
+#theater.is-open .th-ambient.is-on{opacity:.9}
 @media (hover:none),(max-width:899px){#ambient,.th-ambient{display:none}}
 
 /* 全体の明るさ: 軽量表示（後処理なし）のときは、キャンバスをCSSで暗くして通常表示と揃える */
 body.lite #gl{filter:brightness(.86)}
+
+/* 分類（MV / AI ANIME / SHORTS）: ボタンの本数表示、作品が無い分類、お知らせ */
+.chip i{font-style:normal;margin-left:7px;font-size:9px;opacity:.6}
+.chip.is-empty{opacity:.55;border-style:dashed}
+.hero-kicker{flex-wrap:wrap;justify-content:center;row-gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 118px);z-index:30;transform:translate(-50%,10px);padding:11px 20px;border-radius:99px;
+  background:linear-gradient(120deg,rgba(22,34,78,.85),rgba(10,16,38,.7));border:1px solid color-mix(in srgb,var(--accent2) 40%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font:700 11px/1 var(--f-disp);letter-spacing:.16em;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .35s,transform .45s var(--ease)}
+#toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 分類ごとの色合いと空気感 =====
+   mv = 青〜水色（基本）/ anime = 夕焼けの暖色＋映画の黒帯 / short = ネオン＋走査線 */
+body[data-cat=anime]{--blue:#ff8a3d;--cyan:#ffd166;--pink:#ff4f6d}
+body[data-cat=short]{--blue:#2fe0a8;--cyan:#b6ff4f;--pink:#ff4fa3}
+/* 分類を切り替えた瞬間に出る大きな題字 */
+#catCard{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;pointer-events:none;opacity:0}
+#catCard b{font:700 clamp(38px,9vw,150px)/1 var(--f-disp);letter-spacing:-.03em;white-space:nowrap;
+  background:linear-gradient(100deg,#fff,var(--cyan) 40%,var(--blue) 72%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+#catCard span{font:500 12px/1 var(--f-mono);letter-spacing:.42em;color:var(--ink)}
+#catCard.go{animation:catIn 1.5s var(--ease) both}
+@keyframes catIn{0%{opacity:0;transform:scale(1.22);filter:blur(14px)}22%{opacity:1;transform:scale(1);filter:blur(0)}68%{opacity:1;transform:scale(.985)}100%{opacity:0;transform:scale(.93);filter:blur(8px)}}
+/* AIアニメ: 映画の黒帯が上下から入る。粒子を少し強める */
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#02030a;z-index:14;pointer-events:none;transition:height .9s var(--ease)}
+body::before{top:0;box-shadow:0 1px 0 color-mix(in srgb,var(--cyan) 30%,transparent)}
+body::after{bottom:0;box-shadow:0 -1px 0 color-mix(in srgb,var(--cyan) 30%,transparent)}
+body[data-cat=anime] .fx-grain{opacity:.08}
+/* ショート動画: 上から下へ走る光の線 */
+.fx-scan{position:fixed;left:0;right:0;top:0;height:22vh;pointer-events:none;opacity:0;transition:opacity .8s;
+  background:linear-gradient(transparent,color-mix(in srgb,var(--cyan) 16%,transparent) 85%,color-mix(in srgb,var(--cyan) 55%,transparent) 99%,transparent)}
+body[data-cat=short] .fx-scan{opacity:.35;animation:scan 2.6s linear infinite}
+@keyframes scan{from{transform:translateY(-25vh)}to{transform:translateY(105vh)}}
+@media (min-width:900px) and (hover:hover){body[data-cat=anime]::before,body[data-cat=anime]::after{height:4.4vh}}
+
+/* ===== 分類の切り替え（大きなタブ）=====
+   色の丸・英語名・日本語名・本数。選んでいるものは、その分類の色で塗る */
+.filters{align-items:center;gap:8px;padding:4px 2px}
+.chip.cat{--c1:#3d7bff;--c2:#7fe7ff;display:inline-flex;align-items:center;gap:11px;padding:8px 14px 8px 11px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--c1) 38%,transparent);background:linear-gradient(120deg,rgba(18,26,58,.72),rgba(8,12,30,.5));
+  color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:1;
+  transition:border-color .3s,background .35s,box-shadow .35s,transform .3s var(--ease)}
+.chip.cat[data-c=anime]{--c1:#ff8a3d;--c2:#ff4f6d}
+.chip.cat[data-c=short]{--c1:#2fe0a8;--c2:#b6ff4f}
+.chip.cat[data-c=all]{--c1:#8b6bff;--c2:#7fe7ff}
+.chip.cat::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--c1),var(--c2));
+  box-shadow:0 0 12px color-mix(in srgb,var(--c1) 70%,transparent)}
+.chip.cat[data-c=all]::before{background:conic-gradient(#3d7bff,#7fe7ff,#2fe0a8,#b6ff4f,#ff8a3d,#ff4f6d,#8b6bff,#3d7bff)}
+.cat-t{display:flex;flex-direction:column;gap:4px;text-align:left}
+.cat-t b{font:700 12px/1 var(--f-disp);letter-spacing:.08em}
+.cat-t small{font:500 10px/1 var(--f-jp);letter-spacing:.06em;color:var(--dim)}
+.chip.cat i{font:500 11px/1 var(--f-mono);font-style:normal;margin-left:2px;padding:5px 8px;border-radius:99px;opacity:1;
+  background:color-mix(in srgb,var(--c1) 20%,transparent);color:var(--ink)}
+.chip.cat:hover{border-color:var(--c1);transform:translateY(-1px);color:var(--ink)}
+.chip.cat.is-on{background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 82%,#0a0f24),color-mix(in srgb,var(--c2) 66%,#0a0f24));
+  border-color:transparent;color:#05070f;box-shadow:0 0 26px -6px var(--c1),0 6px 22px -12px var(--c2)}
+.chip.cat.is-on::before{background:#05070f;box-shadow:none}
+.chip.cat.is-on .cat-t small{color:rgba(5,7,15,.72)}
+.chip.cat.is-on i{background:rgba(5,7,15,.82);color:#fff}
+.chip.cat.is-empty{opacity:.6;border-style:dashed}
+.chip.cat.is-empty i{background:none;border:1px dashed color-mix(in srgb,var(--c1) 50%,transparent)}
+.chip-sep{flex:none;width:1px;height:26px;background:var(--line);margin:0 4px}
+@media (max-width:1180px){.cat-t small{display:none}.chip.cat{padding:9px 12px 9px 10px}}
+@media (max-aspect-ratio:21/20),(max-width:760px){.chip.cat{padding:8px 11px 8px 9px;gap:8px;border-radius:12px}.cat-t b{font-size:10.5px}.chip.cat i{padding:4px 6px;font-size:10px}}

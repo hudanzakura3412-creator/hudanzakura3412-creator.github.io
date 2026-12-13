@@ -166,7 +166,7 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w06.mp4"
   },
-  "preview": "assets/video/w06_loop.mp4",
+  "preview": "assets/video/w06_loop.mp4?s=49.4",
   "thumb": "assets/video/w06.jpg?t=66.6",
   "startAt": 49.4,
   "duration": 152,
@@ -253,7 +253,7 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w27.mp4"
   },
-  "preview": "assets/video/w27_loop.mp4",
+  "preview": "assets/video/w27_loop.mp4?s=80.8",
   "thumb": "assets/video/w27.jpg?t=67.6",
   "startAt": 80.8,
   "duration": 237,
@@ -271,7 +271,7 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w05.mp4"
   },
-  "preview": "assets/video/w05_loop.mp4",
+  "preview": "assets/video/w05_loop.mp4?s=36.9",
   "thumb": "assets/video/w05.jpg?t=33.6",
   "startAt": 36.9,
   "duration": 98,
@@ -536,7 +536,7 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w20.mp4"
   },
-  "preview": "assets/video/w20_loop.mp4",
+  "preview": "assets/video/w20_loop.mp4?s=3.9",
   "thumb": "assets/video/w20.jpg?t=112.8",
   "startAt": 3.9,
   "duration": 139,
@@ -873,9 +873,9 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w55.mp4"
   },
-  "preview": "assets/video/w55_loop.mp4",
-  "thumb": "assets/video/w55.jpg",
-  "startAt": 0.0,
+  "preview": "assets/video/w55_loop.mp4?s=48.9",
+  "thumb": "assets/video/w55.jpg?s=48.9",
+  "startAt": 48.9,
   "duration": 848,
   "_file": "GHOSTLINE1話-burn-inspector.mp4"
  }

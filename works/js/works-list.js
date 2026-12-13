@@ -280,7 +280,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 01",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -298,7 +298,7 @@ window.MIRA_WORKS = [
  {
   "title": "Breathe and Let Go",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -315,7 +315,7 @@ window.MIRA_WORKS = [
  {
   "title": "The Billionfold Echo",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -332,7 +332,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -350,7 +350,7 @@ window.MIRA_WORKS = [
  {
   "title": "Out Of This Gray",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -367,7 +367,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 11",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -385,7 +385,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 12",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -403,7 +403,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 13",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -421,7 +421,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 15",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -439,7 +439,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 17",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -457,7 +457,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 14",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -475,7 +475,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 18",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -510,7 +510,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 22",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -528,7 +528,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 23",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -563,7 +563,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 24",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -581,7 +581,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 05",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -686,7 +686,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 06",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -704,7 +704,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 07",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -722,7 +722,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 10",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -740,7 +740,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 19",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -758,7 +758,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 20",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -776,7 +776,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 21",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -794,7 +794,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 08",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -812,7 +812,7 @@ window.MIRA_WORKS = [
  {
   "title": "PART 09",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -830,7 +830,7 @@ window.MIRA_WORKS = [
  {
   "title": "UNTITLED 06",
   "sub": "",
-  "category": "mv",
+  "category": "short",
   "orientation": "portrait",
   "tools": [],
   "desc": "",
@@ -843,6 +843,24 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 66,
   "_file": "シーケンス 01_44.mp4",
+  "_tempTitle": true
+ },
+ {
+  "title": "PART 25",
+  "sub": "",
+  "category": "short",
+  "orientation": "portrait",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w22.mp4"
+  },
+  "preview": "assets/video/w22_loop.mp4",
+  "thumb": "assets/video/w22.jpg?t=66.9",
+  "startAt": 0.0,
+  "duration": 114,
+  "_file": "Part25.mp4",
   "_tempTitle": true
  },
  {
@@ -874,9 +892,77 @@ window.MIRA_WORKS = [
    "src": "assets/video/w55.mp4"
   },
   "preview": "assets/video/w55_loop.mp4?s=48.9",
-  "thumb": "assets/video/w55.jpg?s=48.9",
+  "thumb": "assets/video/w55.jpg?t=47.1",
   "startAt": 48.9,
   "duration": 848,
   "_file": "GHOSTLINE1話-burn-inspector.mp4"
+ },
+ {
+  "title": "FATAL VEIL 1",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w56.mp4"
+  },
+  "preview": "assets/video/w56_loop.mp4",
+  "thumb": "assets/video/w56.jpg?t=114",
+  "startAt": 0.0,
+  "duration": 222,
+  "_file": "FATAL VEIL1自作音源_Precise_Proteus.mp4"
+ },
+ {
+  "title": "FATAL VEIL 2",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w57.mp4"
+  },
+  "preview": "assets/video/w57_loop.mp4",
+  "thumb": "assets/video/w57.jpg?t=142.1",
+  "startAt": 0.0,
+  "duration": 215,
+  "_file": "FATAL VEIL2_Precise_Proteus.mp4"
+ },
+ {
+  "title": "FATAL VEIL 3",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w58.mp4"
+  },
+  "preview": "assets/video/w58_loop.mp4",
+  "thumb": "assets/video/w58.jpg?t=162.3",
+  "startAt": 0.0,
+  "duration": 187,
+  "_file": "シーケンス 08_1_Precise_Proteus.mp4"
+ },
+ {
+  "title": "Asterion",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w59.mp4"
+  },
+  "preview": "assets/video/w59_loop.mp4",
+  "thumb": "assets/video/w59.jpg?t=5.2",
+  "startAt": 0.0,
+  "duration": 90,
+  "_file": "提出.mp4"
  }
 ];

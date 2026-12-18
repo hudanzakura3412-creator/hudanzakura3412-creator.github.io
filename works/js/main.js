@@ -54,6 +54,7 @@ const S = {
 };
 S.pulse = 0; S.colA = new THREE.Color(PALETTE[0]); S.colB = new THREE.Color(PAIR2[3]);
 S.mood = 'mv'; S.filterCat = ''; S.speedK = 1; S.flow = 0;
+S.res = 1;   // 3Dを描く解像度の倍率。コマ数が足りない端末では自動で下げる（下のほうの「重い端末では」を参照）
 let N = S.list.length;
 
 /* ------------------------------------------------------------------ loader */
@@ -145,11 +146,14 @@ function prepTexture(w) {
 let renderer, scene, camera, GL_OK = true;
 const canvas = $('#gl');
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-  S.lite = /swiftshader|basic render|llvmpipe|software/i.test(name);
-  if (S.lite) document.body.classList.add('lite');   // 軽量表示は後処理が無いので、CSS側で同じだけ暗くする
+  // 先に別の小さなキャンバスで描画方式を調べる（CPUで描く環境では、輪郭のなめらか処理を最初から切るため）
+  const pc = document.createElement('canvas'), pg = pc.getContext('webgl2') || pc.getContext('webgl'), ext = pg && pg.getExtension('WEBGL_debug_renderer_info');
+  const name = ext ? String(pg.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+  S.lite = /swiftshader|basic render|llvmpipe|software/i.test(name) || new URLSearchParams(location.search).has('lite');
+  const lose = pg && pg.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !S.lite, alpha: false, powerPreference: 'high-performance' });
+  // 軽量表示は後処理が無いので、CSS側で同じだけ暗くする。カーソルはブラウザ標準のものを使う（描画が遅くても動きが遅れない）
+  if (S.lite) { document.body.classList.add('lite', 'native-cur'); S.res = 0.75; }
 } catch (e) { GL_OK = false; document.body.classList.add('no-gl'); }
 
 const FOV = 50, FOV_T = Math.tan(degToRad(FOV / 2));
@@ -432,7 +436,7 @@ function build() {
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         uniforms: { uSize: { value: size }, uA: { value: new THREE.Color(accentOf(w)) }, uB: { value: new THREE.Color(accent2Of(w)) }, uAlpha: { value: 0 }, uTime: { value: 0 }, uK: { value: n } },
       }));
-      gm.position.set(-(side || 1) * 0.42 * n, -0.3 * n, -0.7 * n); gm.renderOrder = 1; gm.userData.n = n; group.add(gm); return gm;
+      gm.position.set(-(side || 1) * 0.42 * n, -0.3 * n, -0.7 * n); gm.renderOrder = 1; gm.userData.n = n; gm.visible = !S.lite; group.add(gm); return gm;
     });
     group.add(glow, mesh); world.add(group);
     panels.push({ w, i, k, group, mesh, glow, ghosts, side, pw: L.pw, ph: L.ph, base: group.position.clone(), baseQ: group.quaternion.clone(), focus: 0, hover: 0, video: null, vtex: null });
@@ -904,7 +908,7 @@ let rzT = 0;
 function resize() {
   if (!GL_OK || !camera) return;
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, S.lite ? 1 : composer ? 1.75 : 2)); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, S.lite ? 1 : composer ? 1.75 : 2) * S.res); renderer.setSize(w, h, false);
   if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
@@ -913,7 +917,7 @@ addEventListener('resize', () => { resize(); clearTimeout(rzT); rzT = setTimeout
 /* ------------------------------------------------------------------ frame */
 const camP = new THREE.Vector3(), camT = new THREE.Vector3(), look = new THREE.Vector3(), tA = new THREE.Vector3(), tB = new THREE.Vector3();
 const dummy = new THREE.Object3D(), qT = new THREE.Quaternion(), eT = new THREE.Euler();
-let last = performance.now(), hudT = 0; const perf = { n: 0, t: 0 };
+let last = performance.now(), hudT = 0; const perf = { n: 0, t0: 0, last: 0, ok: 0, done: false };
 function frame(now) {
   requestAnimationFrame(frame);
   if (!S.ready && document.body.classList.contains('intro')) { last = now; return; }   // オープニング中は3Dを描かない
@@ -936,7 +940,7 @@ function frame(now) {
   raycaster.setFromCamera(pointer, camera);
   const hits = (S.theater || S.index) ? [] : raycaster.intersectObjects(panels.filter(p => p.mesh.material.uniforms.uAlpha.value > 0.3).map(p => p.mesh), false);
   const hv = hits.length ? hits[0].object.userData.i : -1;
-  if (hv !== S.hover) { S.hover = hv; cursor.classList.toggle('is-play', hv >= 0); $('span', cursor).textContent = hv >= 0 ? (hv === S.focus - 1 ? 'OPEN' : 'GO') : ''; }
+  if (hv !== S.hover) { S.hover = hv; canvas.style.cursor = hv >= 0 && document.body.classList.contains('native-cur') ? 'pointer' : ''; cursor.classList.toggle('is-play', hv >= 0); $('span', cursor).textContent = hv >= 0 ? (hv === S.focus - 1 ? 'OPEN' : 'GO') : ''; }
 
   for (const p of panels) {
     const d = S.s - p.k, ad = Math.abs(d), u = p.mesh.material.uniforms;
@@ -972,7 +976,9 @@ function frame(now) {
   updateHover(now); updateAmbient(now);
   S.speedK = damp(S.speedK, PALS[S.mood].speed, 1.6, dt); S.flow += dt * S.speedK;
 
-  for (const g of gates) { for (const m of g.userData.mats) m.uniforms.uTime.value = t * g.userData.dir; g.userData.dash.rotation.z += dt * 0.25 * g.userData.dir; g.userData.arc.rotation.z -= dt * 0.6 * g.userData.dir; g.scale.setScalar(1 + Math.sin(t * 1.3 + g.position.z) * 0.02); }
+  // 遠い輪は描かない（作品が増えるほど輪も増えるため）
+  const gNear = S.lite ? 4 : 14;
+  for (let gi = 0; gi < gates.length; gi++) { const g = gates[gi]; g.visible = Math.abs(gi + 0.5 - S.s) < gNear; if (!g.visible) continue; for (const m of g.userData.mats) m.uniforms.uTime.value = t * g.userData.dir; g.userData.dash.rotation.z += dt * 0.25 * g.userData.dir; g.userData.arc.rotation.z -= dt * 0.6 * g.userData.dir; g.scale.setScalar(1 + Math.sin(t * 1.3 + g.position.z) * 0.02); }
 
   // 光の筋
   const adv = -camP.z;
@@ -1009,9 +1015,22 @@ function frame(now) {
   } else shock.visible = false;
 
   // 重い端末では後処理を外す
-  if (composer && S.ready && !FORCE_HQ) {
-    perf.n++; perf.t += dt;
-    if (perf.t > 4) { if (perf.n / perf.t < 24) { composer = null; renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false); } perf.t = -1e9; }
+  // コマ数を実時間で2.5秒ごとに測り、足りなければ ①後処理を外す ②描く解像度を段階的に下げる（下げるだけで、上げ直しはしない）
+  if (S.ready && !FORCE_HQ && !perf.done) {
+    if (document.hidden || now - perf.last > 1000) { perf.n = 0; perf.t0 = now; }   // 裏に回っていた間は数えない
+    else if (++perf.n && now - perf.t0 > 2500) {
+      const fps = perf.n / ((now - perf.t0) / 1000); perf.n = 0; perf.t0 = now;
+      if (fps >= 28) { if (++perf.ok >= 3) perf.done = true; }
+      else {
+        perf.ok = 0;
+        if (composer) composer = null;
+        else if (S.res > 0.36) S.res = Math.max(0.35, S.res * (fps < 14 ? 0.7 : 0.85));
+        else perf.done = true;
+        if (fps < 20) document.body.classList.add('native-cur');   // 遅い端末では、動きが遅れないブラウザ標準のカーソルにする
+        resize();
+      }
+    }
+    perf.last = now;
   }
   if (composer) {
     fxPass.uniforms.uVel.value = Math.min(av, 2.2); fxPass.uniforms.uPulse.value = S.pulse; fxPass.uniforms.uTime.value = t;

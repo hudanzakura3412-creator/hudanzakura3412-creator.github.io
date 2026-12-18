@@ -478,7 +478,27 @@ body[data-station=hero] .fx-vignette::after{opacity:1}
 @media (hover:none),(max-width:899px){#ambient,.th-ambient{display:none}}
 
 /* 全体の明るさ: 軽量表示（後処理なし）のときは、キャンバスをCSSで暗くして通常表示と揃える */
-body.lite #gl{filter:brightness(.86)}
+/* （以前は #gl に filter:brightness(.86) を掛けていたが、CPU描画の環境では毎コマ全画面にフィルターが掛かって重い。
+   同じ暗さになる黒の薄い幕（不透明度 .14）を、既にある周辺減光の層に足す形に変えた） */
+body.lite .fx-vignette{background:linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)),radial-gradient(120% 90% at 50% 45%,transparent 45%,rgba(2,3,10,.82) 100%)}
+
+/* 描画が遅い環境（CPU描画・非力な端末）: 毎コマ全画面を合成し直す層をやめる。
+   ざらつき・合成モード・背景ぼかしが、3Dの上に重なるたびに全画面の再計算になるため */
+body.lite .fx-grain,body.native-cur .fx-grain{display:none}
+body.lite .fx-aura,body.native-cur .fx-aura{mix-blend-mode:normal;opacity:.1}
+body.lite *,body.lite *::before,body.lite *::after,
+body.native-cur *,body.native-cur *::before,body.native-cur *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lite #index,body.native-cur #index{background:rgba(4,6,15,.97)}
+body.lite .th-bg,body.native-cur .th-bg{background:rgba(3,4,10,.97)}
+body.lite #stepper,body.native-cur #stepper{background:rgba(8,12,30,.9)}
+body.lite .chip.cat:not(.is-on),body.native-cur .chip.cat:not(.is-on){background:linear-gradient(120deg,rgba(18,26,58,.92),rgba(8,12,30,.86))}
+
+/* 描画が遅い端末: 自作のカーソルは描画に合わせて遅れるので、ブラウザ標準のカーソルに戻す。動き続けるざらつきも止める */
+@media (hover:hover){
+  body.native-cur.ready{cursor:auto}
+  body.native-cur.ready button,body.native-cur.ready a{cursor:pointer}
+}
+body.native-cur #cursor{display:none}
 
 /* 分類（MV / AI ANIME / SHORTS）: ボタンの本数表示、作品が無い分類、お知らせ */
 .chip i{font-style:normal;margin-left:7px;font-size:9px;opacity:.6}

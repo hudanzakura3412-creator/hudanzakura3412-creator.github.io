@@ -891,9 +891,9 @@ window.MIRA_WORKS = [
    "type": "file",
    "src": "assets/video/w55.mp4"
   },
-  "preview": "assets/video/w55_loop.mp4?s=48.9",
+  "preview": "assets/video/w55_loop.mp4",
   "thumb": "assets/video/w55.jpg?t=47.1",
-  "startAt": 48.9,
+  "startAt": 0.0,
   "duration": 848,
   "_file": "GHOSTLINE1話-burn-inspector.mp4"
  },
@@ -964,5 +964,39 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 90,
   "_file": "提出.mp4"
+ },
+ {
+  "title": "Red in the Code",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w60.mp4"
+  },
+  "preview": "assets/video/w60_loop.mp4",
+  "thumb": "assets/video/w60.jpg?t=87.4",
+  "startAt": 0.0,
+  "duration": 142,
+  "_file": "Red in the Code (1).mp4"
+ },
+ {
+  "title": "森の社",
+  "sub": "にわか雨と記憶",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w61.mp4"
+  },
+  "preview": "assets/video/w61_loop.mp4",
+  "thumb": "assets/video/w61.jpg?t=45.7",
+  "startAt": 0.0,
+  "duration": 147,
+  "_file": "森の社_にわか雨と記憶45s_v01_冒頭カット版.mp4"
  }
 ];

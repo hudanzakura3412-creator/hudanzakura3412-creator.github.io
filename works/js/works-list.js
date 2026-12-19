@@ -998,5 +998,22 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 147,
   "_file": "森の社_にわか雨と記憶45s_v01_冒頭カット版.mp4"
+ },
+ {
+  "title": "鬼人伝",
+  "sub": "Rin・凛",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w62.mp4"
+  },
+  "preview": "assets/video/w62_loop.mp4",
+  "thumb": "assets/video/w62.jpg",
+  "startAt": 0.0,
+  "duration": 142,
+  "_file": "[Rin・凛]鬼人伝.mp4"
  }
 ];

@@ -1015,5 +1015,22 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 142,
   "_file": "[Rin・凛]鬼人伝.mp4"
+ },
+ {
+  "title": "碧",
+  "sub": "",
+  "category": "anime",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w63.mp4"
+  },
+  "preview": "assets/video/w63_loop.mp4",
+  "thumb": "assets/video/w63.jpg",
+  "startAt": 0.0,
+  "duration": 145,
+  "_file": "シーケンス 01_62.mp4"
  }
 ];

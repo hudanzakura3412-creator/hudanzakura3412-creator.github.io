@@ -2,6 +2,23 @@
    _tempTitle: true はファイル名から付けた仮タイトル。_file は元動画のファイル名。 */
 window.MIRA_WORKS = [
  {
+  "title": "Blink for Me",
+  "sub": "",
+  "category": "mv",
+  "orientation": "landscape",
+  "tools": [],
+  "desc": "",
+  "source": {
+   "type": "file",
+   "src": "assets/video/w64.mp4"
+  },
+  "preview": "assets/video/w64_loop.mp4",
+  "thumb": "assets/video/w64.jpg",
+  "startAt": 0.0,
+  "duration": 128,
+  "_file": "シーケンス 01_71-PROB-4-enhancement-model-proteus-output-sdr-4k.mp4"
+ },
+ {
   "title": "夜を借りて",
   "sub": "",
   "category": "mv",
@@ -1032,22 +1049,5 @@ window.MIRA_WORKS = [
   "startAt": 0.0,
   "duration": 145,
   "_file": "シーケンス 01_62.mp4"
- },
- {
-  "title": "Blink for Me",
-  "sub": "",
-  "category": "mv",
-  "orientation": "landscape",
-  "tools": [],
-  "desc": "",
-  "source": {
-   "type": "file",
-   "src": "assets/video/w64.mp4"
-  },
-  "preview": "assets/video/w64_loop.mp4",
-  "thumb": "assets/video/w64.jpg",
-  "startAt": 0.0,
-  "duration": 128,
-  "_file": "シーケンス 01_71-PROB-4-enhancement-model-proteus-output-sdr-4k.mp4"
  }
 ];
